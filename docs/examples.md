@@ -1,6 +1,6 @@
 # Where the example voices came from
 
-The four cards use synthetic, blended [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) clips. No personal recording was used. Caramel-2 receives only the card's audio features and the new script. Kokoro is only needed to recreate the original reference recordings.
+The four built-in cards use synthetic, blended [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) clips. No personal recording was used. Caramel-2 receives only the card's audio features and the new script. Kokoro is only needed to recreate the original reference recordings.
 
 | Voice | First preset | Second preset | First weight | Speed |
 | --- | --- | --- | ---: | ---: |
@@ -15,7 +15,7 @@ The four cards use synthetic, blended [Kokoro](https://huggingface.co/hexgrad/Ko
 | Oak | bm_daniel | bm_fable | 0.53 | 0.89 |
 | Lou | af_sky | af_heart | 0.79 | 1.13 |
 
-The last six voices were included only in the [exploratory evaluation](../bench/README.md). The four distributed cards were chosen during development. They show what worked well.
+The last six blends were also part of the [exploratory evaluation](../bench/README.md). The four built-in cards were chosen during development. They show what worked well.
 
 ## Recreate a reference
 
@@ -67,3 +67,16 @@ The harness prints hashes and writes new WAVs and JSON into a fresh directory. Y
 [The four-voice comparison](caramel-cast.mp4) plays the new line from Ada, Emil, Rue and Felix in order. Speech totals 11.68 seconds with unchanged speed and pitch. [SRT](caramel-cast.srt) · [WebVTT](caramel-cast.vtt).
 
 Both edits use H.264 and 48 kHz mono AAC. These are listening samples. See the [warm inference measurements](../bench/README.md) for speed.
+
+## A 21-second walkthrough
+
+[Watch the walkthrough](studio.mp4) · [SRT](studio.srt) · [WebVTT](studio.vtt)
+
+The [Captain card](captain.cast.wav) uses the Jasper blend from the table above with a different reference. “Good evening. This is your captain speaking. We've just reached cruising altitude.” We turned that synthetic recording into a card with the MLX encoder. The example below uses the resulting WAV directly, so the browser only needs the speech model.
+
+1. Open the standalone studio and load Compact INT8.
+2. Select **Import card** and choose `captain.cast.wav`. Play the original.
+3. Replace the script with `If you look to your left, you'll see the rings of Saturn.` Keep Natural, Standard and seed 123.
+4. Select **Generate speech**. Compare with the [exported WAV](saturn.wav) or inspect the [estimated word timings](saturn.json).
+
+The desktop Chrome capture used the local HTML with networking disabled and the model already warmed. Playwright selected the local file, entered text and clicked the real controls. Spacing, the cursor, the location of notifications and the lower captions were adjusted for the screen recording. The full generation time is visible. The soundtrack uses the two WAVs synchronized to playback with constant gains of +3.31 dB and −2.48 dB. Two runs exported byte-identical speech on this machine.

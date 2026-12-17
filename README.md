@@ -12,6 +12,8 @@ Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recordi
 >
 > **Caramel continues** “Then I heard my own voice coming from the other side of the door.”
 
+[Watch the 21-second offline walkthrough](docs/studio.mp4) · [Try the Captain card](docs/captain.cast.wav) · [Hear the result](docs/saturn.wav)
+
 ## Try it in one file
 
 1. Download the repo as a ZIP, extract it and open [`docs/index.html`](docs/index.html) in desktop Chrome. **Play both** switches from the original to the new line. The four synthetic comparisons work offline immediately.

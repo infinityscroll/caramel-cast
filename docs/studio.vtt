@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.438
+[Voice card]
+Open a playable WAV in Caramel Cast.
+
+00:00:01.438 --> 00:00:03.035
+[Voice card] Five seconds of synthetic speech.
+
+00:00:03.035 --> 00:00:05.767
+[Original WAV]
+Good evening. This is your captain speaking.
+
+00:00:05.767 --> 00:00:08.273
+[Original WAV]
+We’ve just reached cruising altitude.
+
+00:00:08.273 --> 00:00:11.841
+[Script] Give the captain a new line.
+
+00:00:11.841 --> 00:00:15.177
+[WebGPU] Generating speech offline in Chrome.
+
+00:00:15.177 --> 00:00:18.620
+[Caramel-2]
+If you look to your left, you’ll see the rings of Saturn.
+
+00:00:18.620 --> 00:00:20.933
+[Export] Save the new line as a 48 kHz WAV.
