@@ -72,6 +72,32 @@ int main() {
             }
 #endif
         }
+    // Nonuniform tail rows, padded output strides and odd inner dimensions
+    // occur in the vocoder and strided encoder. Check the FP32 product
+    // against a double-precision reference with guard columns on each row.
+    for (int m : {1, 2, 3, 4, 5, 22, 35})
+        for (int k : {7, 12, 32, 256, 1024})
+            for (int n : {3, 4, 16}) {
+                const int stride = n + 5;
+                Matrix x(m, k), w(n, k), y(m, stride);
+                for (auto &v : x.data) v = normal(rng);
+                for (auto &v : w.data) v = normal(rng);
+                std::fill(y.data.begin(), y.data.end(), 9.0f);
+                matmul(y[0] + 1, x[0], w[0], m, n, k, stride);
+                for (int i = 0; i < m; ++i)
+                    for (int j = 0; j < stride; ++j) {
+                        if (j == 0 || j > n) {
+                            if (y[i][j] != 9.0f) return 1;
+                            continue;
+                        }
+                        double expected = 0;
+                        for (int d = 0; d < k; ++d) expected += double(x[i][d]) * w[j - 1][d];
+                        if (!std::isfinite(y[i][j]) || std::abs(y[i][j] - expected) > 0.002) {
+                            std::cerr << "Float product mismatch " << m << " " << n << " " << k << '\n';
+                            return 1;
+                        }
+                    }
+            }
     // Exercise panel boundaries and the active float backend, including
     // padded output stride on the second panel of a BF16 projection.
     for (int n : {127, 128, 165}) {
@@ -99,5 +125,5 @@ int main() {
                 }
             }
     }
-    std::cout << "Passed 28 matrix shapes and 3 panel widths\n";
+    std::cout << "Passed 28 INT8 shapes, 105 float products and 3 panel widths\n";
 }

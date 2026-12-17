@@ -87,11 +87,65 @@ inline Matrix concat(const Matrix &a, const Matrix &b) {
     return result;
 }
 
+#if !defined(CARAMEL_ACCELERATE) && !defined(CARAMEL_BLAS) && (defined(__clang__) || defined(__GNUC__)) && \
+    (defined(__aarch64__) || defined(__SSE2__))
+// Short flow and reference batches reuse four contiguous weight rows.
+// Accumulate a small block in registers, then reduce once per output.
+// memcpy permits unaligned loads without aliasing the original floats.
+namespace blocks {
+#if defined(__AVX2__)
+constexpr int lanes = 8;
+#else
+constexpr int lanes = 4;
+#endif
+#if defined(__aarch64__)
+constexpr int rows = 4;
+#else
+constexpr int rows = 2; // Leave registers for operands on x86-64.
+#endif
+using Vec = float __attribute__((vector_size(lanes * sizeof(float))));
+
+template <int R>
+inline void product(float *out, const float *x, const float *w, int k, int stride) {
+    Vec sum[R][4] = {};
+    for (int t = 0; t < k; t += lanes) {
+        Vec a[R], b[4];
+        for (int i = 0; i < R; ++i) std::memcpy(a + i, x + i * k + t, sizeof(Vec));
+        for (int j = 0; j < 4; ++j) std::memcpy(b + j, w + j * k + t, sizeof(Vec));
+        for (int i = 0; i < R; ++i)
+            for (int j = 0; j < 4; ++j) sum[i][j] += a[i] * b[j];
+    }
+    for (int i = 0; i < R; ++i)
+        for (int j = 0; j < 4; ++j) {
+            auto v = sum[i][j];
+            if constexpr (lanes == 8)
+                for (int q = 0; q < 4; ++q) v[q] += v[q + 4];
+            out[i * stride + j] = (v[0] + v[1]) + (v[2] + v[3]);
+        }
+}
+} // namespace blocks
+#endif
+
 inline void matmul(float *out, const float *x, const float *w, int m, int n, int k, int stride) {
 #if defined(CARAMEL_ACCELERATE) || defined(CARAMEL_BLAS)
     cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, m, n, k, 1.0f, x, k, w, k, 0.0f, out, stride);
 #else
-    // Simple portable reference path. For fast inference link a CBLAS provider.
+#if (defined(__clang__) || defined(__GNUC__)) && (defined(__aarch64__) || defined(__SSE2__))
+    if (n % 4 == 0 && k % blocks::lanes == 0) {
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) if (n * k > 131072 || m * n > 16384)
+#endif
+        for (int j = 0; j < n; j += 4) {
+            int i = 0;
+            for (; i + blocks::rows <= m; i += blocks::rows)
+                blocks::product<blocks::rows>(out + i * stride + j, x + i * k, w + j * k, k, stride);
+            for (; i < m; ++i)
+                blocks::product<1>(out + i * stride + j, x + i * k, w + j * k, k, stride);
+        }
+        return;
+    }
+#endif
+    // Odd widths and platforms without compiler vector types.
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) if (n * k > 131072 || m * n > 16384)
 #endif

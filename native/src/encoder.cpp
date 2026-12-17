@@ -7,14 +7,9 @@ namespace {
 Weights read_encoder(const fs::path &file) {
     constexpr size_t size = 376889948;
     constexpr const char *digest = "36486f05e5c841139f9a3c6b33d7d84d61e2b85f7ce154bd668a7bc6b5eebdf5";
-    std::ifstream in(file, std::ios::binary | std::ios::ate);
-    require(bool(in), "Cannot open AudioVAE " + utf8_path(file));
-    require(uint64_t(in.tellg()) == size, "Expected the full pinned AudioVAE safetensors file");
-    in.seekg(0);
-    auto hash = sha256_stream(size, [&](uint8_t *dst, size_t bytes) {
-        in.read(reinterpret_cast<char *>(dst), bytes);
-        require(bool(in), "Could not read AudioVAE");
-    });
+    Checkpoint in(file);
+    require(in.size() == size, "Expected the full pinned AudioVAE safetensors file");
+    auto hash = sha256_stream(size, [&](uint8_t *dst, size_t bytes) { in.read(dst, bytes); });
     string hex;
     for (uint8_t b : hash) {
         hex += "0123456789abcdef"[b >> 4];

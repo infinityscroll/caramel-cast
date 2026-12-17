@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "caramel.hpp"
+#include "checkpoint.hpp"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -71,18 +72,17 @@ class Weights {
 
   public:
     explicit Weights(const fs::path &path, bool acoustic = false, bool quantized = false)
-        : Weights(std::ifstream(path, std::ios::binary | std::ios::ate), path, acoustic, quantized) {}
+        : Weights(Checkpoint(path), path, acoustic, quantized) {}
     // The AudioVAE loader supplies a verified file positioned at EOF and
     // selects only the encoder tensors, leaving the unused decoder on disk.
-    Weights(std::ifstream in, const fs::path &path, bool acoustic, bool quantized,
+    Weights(Checkpoint in, const fs::path &path, bool acoustic, bool quantized,
             const string &prefix = {}) {
-        require(bool(in), "Cannot open " + utf8_path(path));
-        const auto bytes = static_cast<uint64_t>(in.tellg());
+        const auto bytes = in.size();
         require(bytes >= 8 && bytes < (4ull << 30), "Invalid file size for " + utf8_path(path));
-        in.seekg(0);
+        in.seek(0);
         uint64_t length;
-        in.read(reinterpret_cast<char *>(&length), 8);
-        require(in && length < (1u << 23) && 8 + length <= bytes, "Bad safetensors header");
+        in.read(&length, 8);
+        require(length < (1u << 23) && 8 + length <= bytes, "Bad safetensors header");
         string header(length, ' ');
         in.read(header.data(), length);
         auto fields = json::parse(header);
@@ -114,10 +114,10 @@ class Weights {
                 embed_offset = 8 + length + from;
                 continue;
             }
-            in.seekg(8 + length + from);
+            in.seek(8 + length + from);
             if (bf16) {
                 w.bf.resize(n);
-                in.read(reinterpret_cast<char *>(w.bf.data()), nbytes);
+                in.read(w.bf.data(), nbytes);
                 if (n < 65536) {
                     w.fp.resize(n);
                     expand(w.fp.data(), w.bf.data(), n);
@@ -138,20 +138,17 @@ class Weights {
                 }
             } else {
                 w.fp.resize(n);
-                in.read(reinterpret_cast<char *>(w.fp.data()), nbytes);
+                in.read(w.fp.data(), nbytes);
             }
-            require(bool(in), "Failed reading " + key);
         }
     }
     void embed(float *dst, const std::vector<int> &ids) const {
-        std::ifstream in(embed_file, std::ios::binary);
-        require(bool(in), "Cannot read token embedding");
+        Checkpoint in(embed_file);
         std::array<uint16_t, 2048> buf;
         for (int id : ids) {
             require(id >= 0 && id < 73448, "Token outside vocabulary");
-            in.seekg(embed_offset + uint64_t(id) * 4096);
-            in.read(reinterpret_cast<char *>(buf.data()), 4096);
-            require(bool(in), "Unexpected end of token embedding");
+            in.seek(embed_offset + uint64_t(id) * 4096);
+            in.read(buf.data(), 4096);
             expand(dst, buf.data(), 2048);
             dst += 2048;
         }
