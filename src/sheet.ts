@@ -1,5 +1,5 @@
-// A script sheet is data only. One editable AcroForm text field, one
-// ordinary WAV attachment. The reader never renders a page or runs actions.
+// One editable field and one uncompressed WAV. A playable sheet uses that
+// same WAV for a standard media annotation. Cast never executes PDF actions.
 import {
 	PDFDocument,
 	PDFArray,
@@ -12,13 +12,16 @@ import {
 	rgb,
 	type PDFFont,
 } from 'pdf-lib';
-import { fileDigest, decodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
+import { fileDigest, decodeCard, encodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
+import { decodeTake, looksLikeTake, MAX_TAKE_BYTES } from './take.ts';
 
 const key = PDFName.of;
-export const MAX_SHEET_BYTES = 2_500_000;
+export const MAX_SHEET_BYTES = MAX_TAKE_BYTES + 500_000;
 export type ScriptSheet = { bytes: Uint8Array<ArrayBuffer>; text: string };
 export type SavedScript = ScriptSheet | { id: string; text: string };
 const subject = 'Caramel Cast C2V1 ';
+const takeSubject = 'Caramel Cast C2T1 ';
+const digest = /^[0-9a-f]{64}$/;
 function checkText(text: string) {
 	if (text.length > 600 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text))
 		throw new Error('A script PDF accepts up to 600 characters of plain text.');
@@ -26,10 +29,13 @@ function checkText(text: string) {
 
 export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScript> {
 	const invalid =
-		'Choose a Caramel script PDF with one editable script and one original voice card. Printing or flattening can remove them.';
+		'Choose a Cast PDF with one editable script and a voice card or saved take. Printing can remove them.';
 	if (data.byteLength > MAX_SHEET_BYTES || String.fromCharCode(...data.subarray(0, 5)) !== '%PDF-')
 		throw new Error(invalid);
-	let text: string, bytes: Uint8Array<ArrayBuffer> | undefined, id: string | undefined;
+	let text: string,
+		bytes: Uint8Array<ArrayBuffer> | undefined,
+		id: string | undefined,
+		takeId: string | undefined;
 	try {
 		const pdf = await PDFDocument.load(data, { updateMetadata: false });
 		const form = pdf.getForm();
@@ -38,7 +44,11 @@ export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScr
 		const meta = pdf.getSubject();
 		if (meta?.startsWith(subject)) {
 			id = meta.slice(subject.length);
-			if (!/^[0-9a-f]{64}$/.test(id)) throw new Error();
+			if (!digest.test(id)) throw new Error();
+		} else if (meta?.startsWith(takeSubject)) {
+			const ids = meta.slice(takeSubject.length).split(' ');
+			if (ids.length !== 2 || !ids.every((value) => digest.test(value))) throw new Error();
+			[takeId, id] = ids;
 		}
 		text = (field.getText() ?? '').replace(/\r\n?/g, '\n');
 		// Apple PDFKit can drop the whole attachment tree when saving
@@ -53,7 +63,8 @@ export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScr
 			if (!(stream instanceof PDFRawStream)) throw new Error();
 			// Both Cast writers attach the original bytes, without a compression
 			// filter. Reject arbitrary embedded archive data rather than inflating it.
-			if (stream.dict.has(key('Filter')) || stream.getContentsSize() > MAX_CARD_BYTES) throw new Error();
+			const limit = takeId ? MAX_TAKE_BYTES : MAX_CARD_BYTES;
+			if (stream.dict.has(key('Filter')) || stream.getContentsSize() > limit) throw new Error();
 			bytes = new Uint8Array(stream.getContents());
 		}
 	} catch {
@@ -63,6 +74,12 @@ export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScr
 	if (!bytes) {
 		if (id) return { text, id };
 		throw new Error(invalid);
+	}
+	if (takeId) {
+		const take = await decodeTake(bytes.buffer);
+		if (takeId !== fileDigest(bytes) || id !== fileDigest(await encodeCard(take.card)))
+			throw new Error('The saved take does not match this PDF. Use the original file.');
+		return { bytes, text };
 	}
 	await decodeCard(bytes.buffer);
 	if (id && id !== fileDigest(bytes))
@@ -87,10 +104,17 @@ function shortName(font: PDFFont, name: string) {
 }
 export async function writeSheet({ bytes, text }: ScriptSheet) {
 	checkText(text);
-	const card = await decodeCard(bytes.buffer);
+	const take = looksLikeTake(bytes.buffer) ? await decodeTake(bytes.buffer) : undefined;
+	const card = take?.card ?? (await decodeCard(bytes.buffer));
+	if (take && text.trim() !== take.text.trim())
+		throw new Error('The selected reading has a different script. Restore its text or make a new take.');
 	const pdf = await PDFDocument.create({ updateMetadata: false });
 	pdf.setTitle('Caramel Cast / ' + card.name);
-	pdf.setSubject(subject + fileDigest(bytes));
+	pdf.setSubject(
+		take
+			? takeSubject + fileDigest(bytes) + ' ' + fileDigest(await encodeCard(card))
+			: subject + fileDigest(bytes),
+	);
 	pdf.setProducer('Caramel Cast');
 	pdf.setCreator('Caramel Cast');
 	const page = pdf.addPage([612, 792]);
@@ -110,11 +134,11 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 		page.drawLine({ start: { x, y: y - h }, end: { x, y: y + h }, color: orange, thickness: t });
 	[3, 6, 9, 5, 2].forEach((v, i) => bar(44 + 4 * i, 741, v, 2.6));
 	draw('Caramel Cast', 68, 736, 16, bold);
-	draw('VOICE & SCRIPT', 487, 738, 10, bold, accent);
+	draw(take ? 'SAVED READING' : 'VOICE & SCRIPT', 487, 738, 10, bold, accent);
 	rule(715);
 	draw(shortName(title, card.name), 42, 652, 46, title);
-	const wave = card.samples,
-		bars = 174;
+	const wave = take?.audio ?? card.samples,
+		bars = take ? 82 : 174;
 	const peaks: number[] = [];
 	for (let i = 0; i < bars; i++) {
 		let peak = 0;
@@ -125,17 +149,21 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 	}
 	const max = Math.max(0.001, ...peaks);
 	peaks.forEach((p, i) =>
-		bar(45 + i * (522 / (bars - 1)), 609, Math.max(1, (p / max) ** 0.62 * 23), 1.8),
+		bar(45 + i * ((take ? 246 : 522) / (bars - 1)), 609, Math.max(1, (p / max) ** 0.62 * 23), 1.8),
 	);
-	draw('REFERENCE', 43, 563, 10, bold, accent);
+	draw(take ? 'TAKE' : 'REFERENCE', 43, 563, 10, bold, accent);
 	draw(
-		(wave.length / RATE).toFixed(2) + ' seconds    /    48 kHz mono    /    Caramel-2',
-		120,
+		(wave.length / RATE).toFixed(2) +
+			(take ? ' s    /    48 kHz    /    Caramel-2' : ' seconds    /    48 kHz mono    /    Caramel-2'),
+		take ? 84 : 120,
 		563,
 		11,
 		body,
 		gray,
 	);
+	if (take) {
+		draw('Play in Firefox or open the attached WAV.', 327, 563, 11, body, gray);
+	}
 	rule(540);
 	draw('Script', 43, 494, 30, title);
 	draw('EDITABLE FIELD', 486, 497, 10, bold, accent);
@@ -175,12 +203,19 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 	field.setFontSize(size);
 	field.updateAppearances(body);
 	draw('Use <p:500> for a half-second pause. Short English lines work best.', 43, 262, 11, body, gray);
-	draw('From page to voice', 43, 215, 21, title);
-	const instructions = [
-		'Edit the field above. Save a copy with changes. Keep the original file.',
-		'Drop the saved PDF into Cast. If your editor removed the voice, import its card first.',
-		'Review the line, then choose Generate speech. The speech model runs in Cast.',
-	];
+	draw(take ? 'Give this voice a new line' : 'From page to voice', 43, 215, 21, title);
+	if (take) draw('Open Caramel Cast  >', 451, 217, 11, bold, accent);
+	const instructions = take
+		? [
+				'Edit the script and save a copy with changes. The WAV keeps the original reading.',
+				'Drop the PDF into Caramel Cast to recover the voice, timing and settings.',
+				'Choose Generate speech for the revised line. Use a voice you have permission to share.',
+			]
+		: [
+				'Edit the field above. Save a copy with changes. Keep the original file.',
+				'Drop the saved PDF into Cast. If your editor removed the voice, import its card first.',
+				'Review the line, then choose Generate speech. The speech model runs in Cast.',
+			];
 	instructions.forEach((s, i) => {
 		draw('0' + (i + 1), 43, 186 - 22 * i, 11, bold, accent);
 		draw(s, 69, 186 - 22 * i, 11.5);
@@ -191,8 +226,8 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, '-')
 			.replace(/^-+|-+$/g, '') || 'voice';
-	const filename = slug + '.cast.wav';
-	draw('ATTACHED CARD', 43, 93, 10, bold, accent);
+	const filename = slug + (take ? '.take.wav' : '.cast.wav');
+	draw(take ? 'ATTACHED TAKE' : 'ATTACHED CARD', 43, 93, 10, bold, accent);
 	draw(filename, 151, 93, 10, mono);
 	draw(
 		'This file includes a recording and reusable voice data. Only share it with permission.',
@@ -213,7 +248,7 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 			Type: 'Filespec',
 			F: PDFString.of(filename),
 			UF: PDFHexString.fromText(filename),
-			Desc: PDFHexString.fromText('Caramel Cast voice card'),
+			Desc: PDFHexString.fromText(take ? 'Caramel Cast editable take' : 'Caramel Cast voice card'),
 			EF: { F: embedded },
 		}),
 	);
@@ -221,5 +256,50 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 		key('Names'),
 		context.obj({ EmbeddedFiles: { Names: [PDFString.of(filename), spec] } }),
 	);
+	if (take) {
+		// One Filespec, two readers. Firefox plays the ordinary PCM portion.
+		// Cast also verifies and reads the tAKE chunk behind it.
+		const screen = context.obj({
+			Type: 'Annot',
+			Subtype: 'Screen',
+			Rect: [324, 580, 569, 638],
+			P: page.ref,
+			F: 0,
+			T: PDFString.of(filename),
+			Contents: PDFString.of('Play the saved take'),
+		});
+		const ref = context.register(screen);
+		screen.set(
+			key('A'),
+			context.obj({
+				S: 'Rendition',
+				OP: 0,
+				AN: ref,
+				R: {
+					Type: 'Rendition',
+					S: 'MR',
+					C: {
+						Type: 'MediaClip',
+						S: 'MCD',
+						N: PDFString.of(filename),
+						CT: PDFString.of('audio/wav'),
+						D: spec,
+					},
+				},
+			}),
+		);
+		page.node.addAnnot(ref);
+		page.node.addAnnot(
+			context.register(
+				context.obj({
+					Type: 'Annot',
+					Subtype: 'Link',
+					Rect: [448, 212, 571, 232],
+					Border: [0, 0, 0],
+					A: { S: 'URI', URI: PDFString.of('https://infinityscroll.github.io/caramel-cast/') },
+				}),
+			),
+		);
+	}
 	return new Uint8Array(await pdf.save({ useObjectStreams: false, updateFieldAppearances: false }));
 }

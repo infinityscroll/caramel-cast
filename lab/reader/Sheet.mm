@@ -9,7 +9,7 @@ using D = CGPDFDictionaryRef;
 using A = CGPDFArrayRef;
 
 void check(bool ok) {
-    if (!ok) throw std::runtime_error("Open an original Cast PDF with one script and one attached voice.");
+    if (!ok) throw std::runtime_error("Open an original Cast script PDF with an attached voice card or take.");
 }
 bool has(D d, const char *key) {
     CGPDFObjectRef o;
@@ -44,26 +44,78 @@ void passive(D d) {
         check(!has(d,key));
 }
 
-Card attached(CGPDFDocumentRef pdf,D root) {
+D fileSpec(D root) {
     D names=dict(root,"Names");
     passive(names);
     A files=array(dict(names,"EmbeddedFiles"),"Names",2);
     D spec=item(files,1);
     passive(spec);
+    return spec;
+}
+
+// Core Graphics draws only page content. Do not give annotation actions to a
+// viewer or media player. Accept a single inert link and a standard Screen
+// only when it refers to the same embedded Filespec as the script attachment.
+D scriptWidget(D body,D spec,bool take) {
+    A annots=nullptr;
+    check(CGPDFDictionaryGetArray(body,"Annots",&annots));
+    size_t count=CGPDFArrayGetCount(annots);
+    check(count>=1 && count<=(take?3:1));
+    D widget=nullptr;
+    bool screen=false,link=false;
+    for (size_t i=0;i<count;i++) {
+        D d=item(annots,i);
+        if (named(d,"Subtype","Widget")) {
+            check(!widget);
+            widget=d;
+            continue;
+        }
+        check(take && !has(d,"AA") && !has(d,"JS"));
+        D act=dict(d,"A");
+        passive(act);
+        check(!has(act,"Next"));
+        if (named(d,"Subtype","Link")) {
+            check(!link && named(act,"S","URI"));
+            link=true;
+            continue;
+        }
+        CGPDFInteger op=-1;
+        check(!screen && named(d,"Subtype","Screen") && named(act,"S","Rendition")
+              && dict(act,"AN")==d && CGPDFDictionaryGetInteger(act,"OP",&op) && op==0);
+        D rendition=dict(act,"R"), clip=dict(rendition,"C");
+        check(named(rendition,"S","MR") && named(clip,"S","MCD")
+              && [text(clip,"CT") isEqualToString:@"audio/wav"] && dict(clip,"D")==spec);
+        screen=true;
+    }
+    check(widget);
+    return widget;
+}
+
+Card attached(D spec,NSString *subject,bool take,NSData **pcm) {
     CGPDFStreamRef stream;
     check(CGPDFDictionaryGetStream(dict(spec,"EF"),"F",&stream));
     D props=CGPDFStreamGetDictionary(stream);
     CGPDFInteger bytes=0;
     check(!has(props,"Filter") && !has(props,"F") && CGPDFDictionaryGetInteger(props,"Length",&bytes)
-          && bytes>=100 && bytes<=1600000);
+          && bytes>=100 && size_t(bytes)<=(take?caramel::max_take_bytes:1600000));
     NSData *data=CFBridgingRelease(CGPDFStreamCopyData(stream,nullptr));
     check(data && data.length==NSUInteger(bytes));
     const auto *p=static_cast<const uint8_t *>(data.bytes);
-    auto card=std::make_shared<caramel::VoiceCard>(caramel::parse_card({p,p+bytes}));
-    NSString *subject=text(CGPDFDocumentGetInfo(pdf),"Subject");
-    NSMutableString *idText=[NSMutableString stringWithString:@"Caramel Cast C2V1 "];
-    for (auto i=bytes-32; i<bytes; ++i) [idText appendFormat:@"%02x",p[i]];
-    check([idText isEqualToString:subject]);
+    // The native parser bounds every offset, checks canonical 48 kHz PCM,
+    // validates both hashes and parses exactly one non-recursive C2V1 card.
+    auto card=std::make_shared<caramel::VoiceCard>(caramel::parse_card({p,p+bytes},take));
+    NSMutableString *ids=[NSMutableString stringWithString:take?@"Caramel Cast C2T1 ":@"Caramel Cast C2V1 "];
+    for (auto i=bytes-32; i<bytes; ++i) [ids appendFormat:@"%02x",p[i]];
+    if (take) {
+        // The nested card ends immediately before the outer 32-byte digest.
+        uint32_t count;
+        std::memcpy(&count,p+40,4);
+        check(count<=bytes-100 && !std::memcmp(p+44+count,"tAKE",4));
+        [ids appendString:@" "];
+        for (auto i=bytes-64; i<bytes-32; ++i) [ids appendFormat:@"%02x",p[i]];
+        *pcm=[NSData dataWithBytes:p+44 length:count];
+    }
+    check([ids isEqualToString:subject]);
     return card;
 }
 void validLine(NSString *s, NSInteger maxLength) {
@@ -109,18 +161,21 @@ void validLine(NSString *s, NSInteger maxLength) {
         // the native audio controls occupy that part of the page.
         crop=action.digits ? NSMinY(action.resultRect)-12 : NSMinY(action.runRect)-20;
     } else {
-        check(bytes.length<=2500000 && box.origin.x==0 && box.origin.y==0 &&
+        auto subject=text(CGPDFDocumentGetInfo(pdf),"Subject");
+        bool take=[subject hasPrefix:@"Caramel Cast C2T1 "];
+        check(bytes.length<=(take?caramel::max_take_bytes+500000:2500000)
+              && box.origin.x==0 && box.origin.y==0 &&
               box.size.width==612 && box.size.height>=400 && box.size.height<=850);
         D root=CGPDFDocumentGetCatalog(pdf), body=CGPDFPageGetDictionary(page);
         check(root && body);
         D form=dict(root,"AcroForm");
         D f=item(array(form,"Fields",1),0);
-        D w=item(array(body,"Annots",1),0);
+        D spec=fileSpec(root), w=scriptWidget(body,spec,take);
         for (auto obj : {root,body,form,f,w}) passive(obj);
         check(named(f,"FT","Tx") && named(w,"Subtype","Widget")
               && [text(f,"T") isEqualToString:@"cast_script"]);
-        if (has(w,"Parent")) check(dict(w,"Parent")==f);
-        else check(w==f);
+        if (has(w,"Parent")) check(dict(w,"Parent")==f && item(array(f,"Kids",1),0)==w);
+        else check(w==f && !has(f,"Kids"));
         script=text(f,"V") ?: @"";
         if (has(w,"V")) check([text(w,"V") isEqualToString:script]);
         CGPDFInteger limit=600;
@@ -128,12 +183,20 @@ void validLine(NSString *s, NSInteger maxLength) {
         check(limit>0 && limit<=600);
         maxLength=limit;
         validLine(script,maxLength);
-        voice=attached(pdf,root);
+        NSData *pcm=nil;
+        voice=attached(spec,subject,take,&pcm);
+        savedPCM=pcm;
         A bounds=array(w,"Rect",4);
         CGFloat values[4];
         for (int i=0;i<4;++i)
             check(CGPDFArrayGetNumber(bounds,i,values+i) && std::isfinite(values[i]));
         rect=NSMakeRect(values[0],values[1],values[2]-values[0],values[3]-values[1]);
+    }
+    if (savedPCM) {
+        // Cast exports letter-size take sheets. Keep the native play control
+        // clear of the editable area and remove the studio-only footer.
+        check(box.size.height==792 && NSMinY(rect)>=250 && NSMaxY(rect)<=490);
+        crop=246;
     }
     check(NSContainsRect(box,rect) && rect.size.width>=120 && rect.size.height>=25);
     CGFloat scale=std::min(1.,height/(box.size.height-crop));
@@ -142,6 +205,7 @@ void validLine(NSString *s, NSInteger maxLength) {
     };
     [self setFrameSize:NSMakeSize(box.size.width*scale,(box.size.height-crop)*scale)];
     drawingRect=fit(box);
+    if (savedPCM) playRect=fit(NSMakeRect(324,580,245,58));
     if (action) {
         runRect=fit(action.runRect);
         resultRect=fit(action.resultRect);
@@ -165,6 +229,10 @@ void validLine(NSString *s, NSInteger maxLength) {
     editor.verticallyResizable=YES;
     editor.autoresizingMask=NSViewWidthSizable;
     [editor setAccessibilityLabel:@"Editable script"];
+    if (savedPCM) {
+        scroll.borderType=NSLineBorder;
+        editor.textContainerInset=NSMakeSize(7,5);
+    }
     scroll.documentView=editor;
     [self addSubview:scroll];
     return self;

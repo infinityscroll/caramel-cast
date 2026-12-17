@@ -85,9 +85,15 @@ The MP4 edits use H.264 and 48 kHz mono AAC. These are listening samples. See th
 
 1. Listen to [saturn.take.wav](saturn.take.wav) in a WAV player. Open [Cast](index.html) and drop the same file into the studio. It restores the Captain, the Saturn line, word times, Natural tone, ten steps and seed 123. No weights are needed to inspect these.
 2. Select Compact INT8. Replace the text with `We are about to land on the moon.` Generate the new line. [Hear the result](moon.wav).
-3. Choose **WAV** for the new audio alone. To hand off the line for another revision, use **More options → Save editable WAV**. Confirm you have permission to include the original recording and reusable voice.
+3. Choose **WAV** for the new audio alone. To hand off the line for another revision, use **More options → Editable WAV or PDF → Editable WAV**. Confirm you have permission to include the original recording and reusable voice.
 
 We recorded the actual edit in a network-disabled Chrome tab with the local Compact model already warm. The two lines are successive Caramel-2 renders using the same synthetic Captain card. Playwright drove the controls as in the walkthrough below. The capture includes the full generation time. We synchronized the exported WAVs to playback and lowered each by 2.48 dB. The original 5.12-second recording stays inside the editable file. Only the two finished lines play in this video.
+
+## Revise a take in a PDF
+
+Open [saturn.pdf](https://infinityscroll.github.io/caramel-cast/saturn.pdf) in desktop Firefox. Press Play beside the waveform. Type `We are about to land on the moon.` in the Script field. Save a copy with changes and open it in [Cast](https://infinityscroll.github.io/caramel-cast/). Listen to the saved performance, then generate the revised line with Compact. To make a new document use **More options → Editable WAV or PDF**, confirm permission and choose **Playable PDF**.
+
+In a test with Firefox 160 and Chrome 159 on the same M5, importing the edited document preserved all 831,304 bytes of the original take. The result of generating the new line offline matched [moon.wav](moon.wav) byte for byte. Other devices and model settings can produce different audio.
 
 ## A 21-second walkthrough
 

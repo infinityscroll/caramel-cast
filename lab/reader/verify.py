@@ -12,7 +12,8 @@ import tempfile
 import wave
 import zipfile
 
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import NameObject
 
 
 def require(ok, why):
@@ -20,12 +21,17 @@ def require(ok, why):
         raise RuntimeError(why)
 
 
-def check_action(path):
+def check_file(path, prefix):
     # Check exact file bytes before opening or extracting a compressed stream.
     pins = dict(re.findall(r'^#define (\w+) "([0-9a-f]{64})"$',
                            Path(__file__).with_name("Pins.h").read_text(), re.M))
-    prefix = path.stem.upper()
     require(sha256(path.read_bytes()).hexdigest() == pins[prefix + "_FILE_SHA"], "Modified PDF")
+    return pins
+
+
+def check_action(path):
+    prefix = path.stem.upper()
+    pins = check_file(path, prefix)
     r = PdfReader(path)
     require(len(r.pages) == 1 and "/OpenAction" not in r.root_object, "Unexpected PDF structure")
     button, = (obj for ref in r.pages[0]["/Annots"] if (obj := ref.get_object()).get("/T") == "run")
@@ -54,6 +60,10 @@ def validate(app):
         check_action(path)
     require(bool(scripts) == any("/JavaScriptCore.framework/" in x for x in dependencies),
             "Unexpected JavaScriptCore linkage")
+    saturn = resources / "Saturn.pdf"
+    if saturn.exists():
+        check_file(saturn, "TAKE")
+        print("Verified the original Saturn take sheet.")
     pdf = resources / "Ada.pdf"
     reader = PdfReader(pdf)
     root = reader.root_object
@@ -78,8 +88,74 @@ def validate(app):
     return pdf, scripts
 
 
+def test_take(path, check, target):
+    # The native Play button must reproduce the plain WAV from the studio.
+    def play(sheet, name, text):
+        sound = target / (name + ".wav")
+        run = subprocess.run([check, sheet, "--play-saved", target / (name + ".png"), sound],
+                             timeout=20, check=True, capture_output=True, text=True)
+        require("Captain | " + text in run.stdout, "Wrong voice or script")
+        require(sha256(sound.read_bytes()).hexdigest() ==
+                "34d70feab6f11cd7a4d0877da5add3f780828036b2e8474bb74514c62b8f3071",
+                "Playback differs from the saved Saturn recording")
+        print(run.stdout.strip())
+
+    play(path, "saturn", "If you look to your left, you'll see the rings of Saturn.")
+    line = "We are about to land on the moon."
+    edited = target / "edited.pdf"
+    w = PdfWriter(clone_from=path)
+    w.update_page_form_field_values(w.pages[0], {"cast_script": line}, auto_regenerate=False)
+    w.write(edited)
+    play(edited, "unchanged", line)
+    if os.environ.get("WEIGHTS"):
+        sound = target / "moon.wav"
+        run = subprocess.run([check, edited, "--stored", target / "moon.png", sound, os.environ["WEIGHTS"]],
+                             timeout=110, check=True, capture_output=True, text=True)
+        require("Captain | " + line in run.stdout, "The saved edit was not read")
+        require(sound.read_bytes() != (target / "saturn.wav").read_bytes(), "Stale audio")
+        with wave.open(str(sound)) as wav:
+            values = array("h", wav.readframes(wav.getnframes()))
+            require(wav.getframerate() == 48000 and len(values) > 24000 and max(values) > 256,
+                    "Missing speech for the revised line")
+        print(run.stdout.strip())
+
+    def reject(data):
+        bad = target / "bad-take.pdf"
+        bad.write_bytes(data)
+        result = subprocess.run([check, bad, "--play-saved", target / "bad.png", target / "bad.wav"],
+                                timeout=20, capture_output=True)
+        require(result.returncode == 1 and not (target / "bad.wav").exists(), "Invalid sheet accepted")
+        bad.unlink()
+
+    raw = path.read_bytes()
+    take, = PdfReader(path).attachments["captain.take.wav"]
+    damaged = bytearray(take)
+    damaged[50] ^= 1
+    reject(raw.replace(take, damaged))
+    # Reject a foreign card ID even when the attachment is intact.
+    w.add_metadata({"/Subject": w.metadata.subject[:-64] + "0" * 64})
+    w.write(edited)
+    reject(edited.read_bytes())
+    w = PdfWriter(clone_from=path)
+    screen = next(x.get_object() for x in w.pages[0]["/Annots"] if x.get_object()["/Subtype"] == "/Screen")
+    screen["/A"]["/R"]["/C"][NameObject("/D")] = w.pages[0].indirect_reference
+    w.write(edited)
+    reject(edited.read_bytes())
+    # An unknown action type on the ordinary script field cannot be activated.
+    w = PdfWriter(clone_from=path)
+    field = w.root_object["/AcroForm"]["/Fields"][0].get_object()
+    field[NameObject("/AA")] = w.pages[0].indirect_reference
+    w.write(edited)
+    reject(edited.read_bytes())
+    edited.unlink()
+    print("Verified unchanged replay, edits, take checksum, card ID, media reference and field policy.")
+
+
 def test_clicks(pdf, scripts, check):
     target = Path(tempfile.mkdtemp(prefix="test-", dir=check.resolve().parent))
+    saturn = pdf.with_name("Saturn.pdf")
+    if saturn.exists():
+        test_take(saturn, check, target)
     line = "One ticket to Boston, please. The afternoon train."
     cases = [("mac", pdf, line, [], None)]
     if os.environ.get("WEIGHTS"):
@@ -151,9 +227,14 @@ def package(app, scripts, evidence, destination):
         "Stop interrupts playback or discards an unfinished render.",
         "Edits stay in memory and are discarded when you switch sheets.",
     ]
-    if scripts:
+    saturn = (app / "Contents/Resources/Saturn.pdf").exists()
+    if scripts or saturn:
         lines.extend(["", "The popup beside Open PDF switches between the included examples.",
-                      "Use the original PDFs. Saving changes in another viewer changes their fingerprints."])
+                      "Use original Voice and Digits files. Open saved Cast scripts with their attachments intact."])
+    if saturn:
+        lines.extend(["", "Saturn.pdf contains a saved reading and the Captain voice card.",
+                      "Play saved take plays the original, even after edits, with no model required.",
+                      "To speak your edits, select a local voice and press Speak."])
     for path in scripts:
         if path.stem == "Voice":
             lines.extend(["", "Voice.pdf runs the TinyVoice English model from its embedded button.",
@@ -180,7 +261,7 @@ def package(app, scripts, evidence, destination):
                 require(not path.is_symlink(), "App symlink unexpected")
                 z.write(path, path.relative_to(app.parent))
         for path in sorted(evidence.iterdir()):
-            sample = path.stem in {"voice1", "digits", "ada", "fast"} and path.suffix in {".png", ".wav"}
+            sample = path.stem in {"voice1", "digits", "ada", "fast", "saturn", "moon"} and path.suffix in {".png", ".wav"}
             if sample or path.name == "mac.png":
                 z.write(path, "evidence/" + path.name)
         for path in scripts:

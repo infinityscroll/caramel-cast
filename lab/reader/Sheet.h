@@ -13,6 +13,8 @@ using Card = std::shared_ptr<const caramel::VoiceCard>;
     CGPDFDocumentRef pdf;
     NSTextView *editor;
     Card voice;
+    NSData *savedPCM;
+    NSRect playRect;
     Pinned *action;
     NSRect runRect, resultRect, drawingRect;
     NSInteger maxLength;

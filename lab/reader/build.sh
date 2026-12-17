@@ -47,6 +47,11 @@ if [[ "${DIGITS:-0}" == 1 ]]; then
 else
   rm -f "$out/Resources/Digits.pdf"
 fi
+if [[ "${SATURN:-0}" == 1 ]]; then
+  pin Saturn "$root/docs/saturn.pdf" TAKE
+else
+  rm -f "$out/Resources/Saturn.pdf"
+fi
 if [[ -n "${VOICE_PDF:-}" || "${DIGITS:-0}" == 1 ]]; then
   frameworks+=(-framework JavaScriptCore)
 fi

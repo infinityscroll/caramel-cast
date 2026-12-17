@@ -79,6 +79,14 @@ void verify(NSURL *dir) {
     }
     return self;
 }
++ (NSData *)wrapPCM:(NSData *)pcm rate:(uint32_t)rate {
+    // Only the PCM payload reaches the system decoder, never a PDF object,
+    // untrusted container metadata or an editable WAV trailer.
+    if (!pcm.length || pcm.length%2 || pcm.length>2*rate*45) return nil;
+    auto result=wavBuffer(uint32_t(pcm.length),rate);
+    std::memcpy(static_cast<uint8_t *>(result.mutableBytes)+44,pcm.bytes,pcm.length);
+    return result;
+}
 - (void)cancel {
     ++_job;
     [_synth stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
@@ -93,8 +101,7 @@ void verify(NSURL *dir) {
             if (self->_job!=token) return;
             NSString *report=nil;
             NSData *pcm=[action pcm:line tempo:tempo pitch:pitch result:&report];
-            auto result=pcm?wavBuffer(uint32_t(pcm.length),action.rate):nil;
-            if (result) std::memcpy(static_cast<uint8_t *>(result.mutableBytes)+44,pcm.bytes,pcm.length);
+            auto result=[Speech wrapPCM:pcm rate:action.rate];
             dispatch_async(dispatch_get_main_queue(),^{
                 if (self->_job==token) done(result,report);
             });

@@ -95,10 +95,19 @@ async function mayReplace(text: string) {
 	const modal = dialog('replace-modal');
 	if (modal.open) return false;
 	return new Promise<boolean>((resolve) => {
-		modal.returnValue = '';
-		button('keep-draft').onclick = () => modal.close();
-		button('replace-draft').onclick = () => modal.close('replace');
-		modal.addEventListener('close', () => resolve(modal.returnValue === 'replace'), { once: true });
+		// The browser queues close events. A second import can already be
+		// showing this same dialog when the first one's event arrives.
+		const closed = () => {
+			if (!modal.open) finish(false);
+		};
+		const finish = (replace: boolean) => {
+			modal.removeEventListener('close', closed);
+			if (modal.open) modal.close();
+			resolve(replace);
+		};
+		button('keep-draft').onclick = () => finish(false);
+		button('replace-draft').onclick = () => finish(true);
+		modal.addEventListener('close', closed);
 		modal.showModal();
 	});
 }
@@ -475,19 +484,20 @@ function keepTake(item: Reading) {
 	voice.selected = 0;
 }
 
-function restoreScript(item: Reading) {
-	savedText = item.text;
+function restoreScript(item: Reading, draft = item.text) {
+	savedText = draft;
 	params = { seed: item.seed, steps: item.steps, direction: item.direction };
 	select('tone').value = item.tone;
 	toneChanged();
-	changeScript(item.text);
+	changeScript(draft);
 	script.focus();
 }
 
-async function openEditable(bytes: Uint8Array<ArrayBuffer>) {
+async function openEditable(bytes: Uint8Array<ArrayBuffer>, draft?: string) {
 	const { card, ...saved } = await decodeTake(bytes.buffer);
 	const original = await encodeCard(card);
-	if (working || document.querySelector('dialog[open]') || !(await mayReplace(saved.text))) return;
+	if (working || document.querySelector('dialog[open]') || !(await mayReplace(draft ?? saved.text)))
+		return;
 	await addCard(original);
 	const imported = fileDigest(bytes);
 	const index = voice.takes.findIndex((t) => t.imported === imported);
@@ -502,8 +512,14 @@ async function openEditable(bytes: Uint8Array<ArrayBuffer>) {
 		});
 	} else voice.selected = index;
 	const item = reading()!;
-	restoreScript(item);
+	restoreScript(item, draft);
 	display(false);
+	if (draft !== undefined && draft.trim() !== item.text.trim()) {
+		notice(
+			'Opened your PDF edits. Preview plays the saved reading. Generate speech to hear the new script.',
+		);
+		return;
+	}
 	const different = ready() && ready() !== item.format;
 	notice(
 		'Opened ' +
@@ -549,6 +565,10 @@ async function importFile(file: File, dropped = false) {
 	try {
 		if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
 			const { text, bytes, relinked } = await parseSheet(file, voices);
+			if (looksLikeTake(bytes.buffer)) {
+				await openEditable(bytes, text);
+				return;
+			}
 			if (working || document.querySelector('dialog[open]') || !(await mayReplace(text))) return;
 			await addCard(bytes);
 			savedText = text;
@@ -655,8 +675,16 @@ function setupControls() {
 	};
 	button('script-pdf').onclick = () => {
 		id('sheet-name').textContent = voice.card.name;
+		const item = reading();
+		button('include-take').hidden = !item || script.value.trim() !== item.text.trim();
 		errorIn(dialog('share-modal'));
 		dialog('share-modal').showModal();
+	};
+	button('include-take').onclick = () => {
+		const item = reading();
+		if (!item || item.text.trim() !== script.value.trim()) return;
+		dialog('share-modal').close();
+		offerEditable({ ...item, card: voice.card });
 	};
 	button('export-pdf').onclick = async () => {
 		const modal = dialog('share-modal');

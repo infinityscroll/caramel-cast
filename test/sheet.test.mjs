@@ -60,3 +60,62 @@ test('saved forms can relink only to the exact original card digest', async () =
 	changed.setSubject('Caramel Cast C2V1 ' + 'a'.repeat(64));
 	await assert.rejects(readSheet(await changed.save()), /does not match/);
 });
+
+const takeFile = new Uint8Array(readFileSync(new URL('../docs/saturn.take.wav', import.meta.url)));
+const takePDF = new Uint8Array(readFileSync(new URL('../docs/saturn.pdf', import.meta.url)));
+const script = "If you look to your left, you'll see the rings of Saturn.";
+
+test('one editable WAV serves as both PDF sound and the source for a fresh take', async () => {
+	const sheet = await writeSheet({ bytes: takeFile, text: script });
+	assert.deepEqual(sheet, takePDF, 'the published example must match the writer');
+	assert.deepEqual(await readSheet(sheet), { text: script, bytes: takeFile });
+	const doc = await PDFDocument.load(sheet);
+	const key = PDFName.of;
+	assert(!doc.catalog.has(key('OpenAction')));
+	const names = doc.catalog.lookup(key('Names'));
+	assert(!names.has(key('JavaScript')));
+	const files = names.lookup(key('EmbeddedFiles')).lookup(key('Names'));
+	assert.equal(files.size(), 2);
+	const annotations = doc
+		.getPage(0)
+		.node.Annots()
+		.asArray()
+		.map((x) => doc.context.lookup(x));
+	const player = annotations.find((n) => n.get(key('Subtype'))?.toString() === '/Screen');
+	const action = player.lookup(key('A'));
+	assert.equal(action.lookup(key('S')).toString(), '/Rendition');
+	const clip = action.lookup(key('R')).lookup(key('C'));
+	assert.equal(clip.get(key('D')).toString(), files.get(1).toString());
+	assert.equal(clip.get(key('CT')).decodeText(), 'audio/wav');
+	assert.deepEqual(
+		new Uint8Array(clip.lookup(key('D')).lookup(key('EF')).lookup(key('F')).getContents()),
+		takeFile,
+	);
+	const revised = 'Next stop, the Moon.';
+	doc.getForm().getTextField('cast_script').setText(revised);
+	assert.deepEqual(await readSheet(await doc.save()), { text: revised, bytes: takeFile });
+	await assert.rejects(writeSheet({ text: revised, bytes: takeFile }), /different script/);
+});
+
+test('playable sheets verify the take and voice, and can re-link a stripped card', async () => {
+	const changed = Buffer.from(takePDF);
+	const start = changed.indexOf(takeFile);
+	assert(start > 0);
+	changed[start + 315] ^= 1;
+	await assert.rejects(readSheet(new Uint8Array(changed)), /changed/);
+	const doc = await PDFDocument.load(takePDF);
+	const meta = doc.getSubject().split(' ');
+	assert.equal(meta.length, 5);
+	for (const index of [3, 4]) {
+		const invalid = meta.slice();
+		invalid[index] = '9'.repeat(64);
+		doc.setSubject(invalid.join(' '));
+		await assert.rejects(readSheet(await doc.save()), /does not match/);
+	}
+	doc.setSubject(meta.join(' '));
+	doc.catalog.delete(PDFName.of('Names'));
+	const recover = await readSheet(await doc.save());
+	assert.deepEqual(recover, { text: script, id: meta[4] });
+	const card = readFileSync(new URL('../docs/captain.cast.wav', import.meta.url));
+	assert.equal(recover.id, card.subarray(-32).toString('hex'));
+});

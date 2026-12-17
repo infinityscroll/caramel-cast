@@ -204,7 +204,7 @@
 								<i data-icon="more"></i>
 							</button>
 							<div class="popover" id="exports" popover="auto">
-								<button id="save-editable"><i data-icon="down"></i>Save editable WAV</button>
+								<button id="save-editable"><i data-icon="down"></i>Editable WAV or PDF</button>
 								<button id="use-script"><i data-icon="replay"></i>Use this script</button>
 								<hr />
 								<button id="save-srt"><i data-icon="captions"></i>Subtitles <span>.srt</span></button>
@@ -263,7 +263,7 @@
 			<details>
 				<summary>Reopen a finished take</summary>
 				<p>
-					In New line, select the take you want. Choose More options → Save editable WAV. The .take.wav
+					In New line, select the take you want. Choose More options → Editable WAV or PDF. The .take.wav
 					plays the finished line in a normal audio player. Drop it here to recover the voice, text,
 					timing and take settings. You can listen and edit before loading a model.
 				</p>
@@ -475,12 +475,12 @@
 		</dialog>
 		<dialog id="editable-modal" aria-labelledby="editable-heading">
 			<div class="row">
-				<h2 id="editable-heading">Save an editable WAV</h2>
+				<h2 id="editable-heading">Save an editable take</h2>
 				<button class="close" aria-label="Close export"><i data-icon="x"></i></button>
 			</div>
 			<p>
-				The file plays this take. Open it in Cast to edit the line, recover the voice and reuse the
-				timing and settings.
+				The WAV keeps this reading, voice, timing and settings. The PDF includes that same WAV and an
+				editable script. Play the saved reading in desktop Firefox or reopen either file in Cast.
 			</p>
 			<div id="editable-preview">
 				<strong id="editable-name"></strong>
@@ -495,9 +495,14 @@
 				><input type="checkbox" id="editable-rights" />I have permission to include the reusable voice
 				and original clip.</label
 			>
-			<button id="export-editable" class="btn dark full" disabled>
-				<i data-icon="down"></i>Save editable WAV
-			</button>
+			<div class="take-exports">
+				<button id="export-editable" class="btn light" disabled>
+					<i data-icon="down"></i>Editable WAV
+				</button>
+				<button id="export-reading" class="btn dark" disabled>
+					<i data-icon="file"></i>Playable PDF
+				</button>
+			</div>
 			<p role="alert" class="error" hidden></p>
 		</dialog>
 		<dialog id="share-modal" aria-labelledby="share-heading">
@@ -513,7 +518,12 @@
 				The person receiving this PDF can edit the line, save it and open it in Cast. The file includes
 				the original recording and reusable voice data. Share it only with permission.
 			</p>
-			<button id="export-pdf" class="btn dark full"><i data-icon="down"></i>Save editable PDF</button>
+			<button id="include-take" class="btn dark full" hidden>
+				<i data-icon="file"></i>Include the saved reading…
+			</button>
+			<button id="export-pdf" class="btn light full">
+				<i data-icon="down"></i>Save voice and script only
+			</button>
 			<p role="alert" class="error" hidden></p>
 		</dialog>
 		<div id="loading" role="status">Opening studio…</div>

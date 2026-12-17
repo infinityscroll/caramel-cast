@@ -1,6 +1,7 @@
 // Use an isolated offline browser context. All samples are synthetic.
 // CARAMEL_WEIGHTS and CARAMEL_ENCODER opt in to the real WebGPU tests.
 import { chromium } from 'playwright';
+import { PDFDocument } from 'pdf-lib';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
@@ -76,6 +77,7 @@ async function exportEditable() {
 	await click('save-editable');
 	await view('editable-modal');
 	assert.ok(await byId('export-editable').isDisabled());
+	assert.ok(await byId('export-reading').isDisabled());
 	assert.equal(await byId('editable-rights').isChecked(), false);
 	await byId('editable-rights').check();
 	return download('export-editable');
@@ -386,6 +388,38 @@ try {
 	assert.equal(await byId('tone-label').textContent(), 'Natural');
 	assert.equal(await byId('model-state').textContent(), 'Load model');
 	console.log('Editable WAV, settings, permission reset, draft protection and plain export passed.');
+	// No model download is required to make a playable reading and reopen its edits.
+	await click('script-pdf');
+	await view('include-take');
+	await click('include-take');
+	await view('editable-modal');
+	assert(await byId('export-reading').isDisabled());
+	await byId('editable-rights').check();
+	const pdfReading = await download('export-reading');
+	assert.deepEqual(pdfReading, new Uint8Array(await readFile(file('docs/saturn.pdf'))));
+	const revised = await PDFDocument.load(pdfReading);
+	const newLine = 'Next stop, the Moon.';
+	revised.getForm().getTextField('cast_script').setText(newLine);
+	await page.reload();
+	await loaded();
+	await byId('card-file').setInputFiles({
+		name: 'captain.take.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from(await revised.save()),
+	});
+	await waitVoice('Captain');
+	assert.equal(await byId('script').inputValue(), newLine);
+	assert.equal(await byId('kind').textContent(), 'Imported 01');
+	assert(await byId('stale').isVisible());
+	assert.deepEqual(await download('save'), wav(captain.audio));
+	assert.deepEqual(await exportEditable(), fixture);
+	await click('script-pdf');
+	assert(await byId('include-take').isHidden());
+	const draft = await readSheet(await download('export-pdf'));
+	assert.equal(draft.text, newLine);
+	assert.deepEqual(draft.bytes, await encodeCard(captain.card));
+	assert.equal(await byId('model-state').textContent(), 'Load model');
+	console.log('Caramel-2 PDF take, single WAV, separate edits and permission reset passed.');
 	const limited = await context.newPage();
 	await limited.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
 	await limited.goto(page.url());

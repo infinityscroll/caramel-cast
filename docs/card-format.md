@@ -67,6 +67,21 @@ Require an exact end of file and verify both digests. The inner file must be C2V
 
 Inspect [saturn.take.wav](saturn.take.wav). A player hears the same 3.36 seconds as [saturn.wav](saturn.wav). A reader also extracts the exact [Captain card](captain.cast.wav) and [word times](saturn.json). The standard **WAV** export writes only the 44-byte header and finished samples. Re-encoding the file in another editor may remove the extra data.
 
+## PDF transport
+
+The [sheet writer](../src/sheet.ts) puts a single multiline `cast_script` field and an uncompressed WAV in a PDF. Each PDF contains one named attachment. The PDF Subject identifies its contents. Here `card` and `take` mean the 64 lowercase hexadecimal characters of the respective WAV's trailing digest.
+
+| Subject | Attachment | Example |
+| --- | --- | --- |
+| `Caramel Cast C2V1 <card>` | Original voice card | [Ada](../lab/pdf/ada-script.pdf) |
+| `Caramel Cast C2T1 <take> <card>` | Editable WAV, including the original card | [Captain](saturn.pdf) |
+
+The second format adds a `/Screen` annotation with a `/Rendition` action. It refers to the **same file specification** as the named WAV, so a 3.36-second take only grows from 831,304 to 839,876 bytes in the example. Desktop Firefox plays the stored audio. Readers with an attachments panel can extract the WAV. The PDF contains no synthesis code.
+
+The form holds the current draft. The take holds the text that produced the original audio. Editing the form leaves the attached WAV unchanged. When the texts differ, Cast retains the original take and loads the draft for the next generation. On import it validates both WAVs and compares their digests with the subject. This detects accidental mismatches. Anyone can construct another valid document.
+
+Use **Save with changes** and keep the original. Some PDF editors strip the attachment. If the field and subject remain intact, Cast can pair the draft with a matching voice card already loaded in the library. This cannot recover the missing recording of the take. Printing can also remove the field itself.
+
 ## Turning features into speech
 
 [Caramel-2](https://github.com/naklecha/caramel-2) ships stock speaker caches. Cast reconstructs an equivalent layout for a new speaker using the [VoxCPM2 conditioning path](https://github.com/OpenBMB/VoxCPM/blob/300e4260b509066151d623dc9c0aa922cf82232b/src/voxcpm/model/voxcpm2.py).

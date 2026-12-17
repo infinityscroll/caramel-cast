@@ -46,7 +46,8 @@ void menu(id target) {
     // Voice.pdf already paints the button. Leave its artwork visible.
     if (self.printed && [self.title isEqualToString:@"Speak"]) return;
     NSRect r=self.printed?self.bounds:NSInsetRect(self.bounds,2,2);
-    [(self.highlighted ? [rust() shadowWithLevel:.18] : rust()) setFill];
+    auto color=self.enabled?rust():NSColor.systemGrayColor;
+    [(self.highlighted ? [color shadowWithLevel:.18] : color) setFill];
     CGFloat radius=self.printed?10:16;
     [[NSBezierPath bezierPathWithRoundedRect:r xRadius:radius yRadius:radius] fill];
     auto attrs=@{NSFontAttributeName:[NSFont systemFontOfSize:14 weight:NSFontWeightSemibold],
@@ -72,14 +73,15 @@ void menu(id target) {
     NSWindow *_window;
     CastPage *_page;
     NSTextField *_status,*_counter;
-    SpeakButton *_speak;
+    SpeakButton *_speak,*_saved;
+    BOOL _playingTake;
     NSButton *_open;
     NSPopUpButton *_voice,*_tempo,*_pitch;
     NSTextField *_result;
     NSURL *_weights;
     Speech *_speech;
     AVAudioPlayer *_player;
-    BOOL _busy;
+    BOOL _busy, _failedOpen;
 #ifdef OFFSCREEN
     NSData *_captured;
 #endif
@@ -96,8 +98,11 @@ void menu(id target) {
     _counter.stringValue=[NSString stringWithFormat:@"%lu / %ld",n,(long)_page->maxLength];
     _counter.textColor=n>NSUInteger(_page->maxLength)?rust():NSColor.secondaryLabelColor;
     _open.enabled=_voice.enabled=_tempo.enabled=_pitch.enabled=!_busy;
-    _speak.title=_busy?@"Stop":@"Speak";
-    _speak.needsDisplay=YES;
+    _speak.enabled=!_playingTake;
+    _speak.title=_busy && !_playingTake?@"Stop":@"Speak";
+    _saved.title=_playingTake?@"Stop":@"Play saved take";
+    _saved.enabled=!_busy || _playingTake;
+    _speak.needsDisplay=_saved.needsDisplay=YES;
 }
 - (void)voiceChanged:(id)sender {
     if (sender && _voice.selectedItem.representedObject) {
@@ -123,6 +128,7 @@ void menu(id target) {
     [_speech cancel];
     [_player stop];
     _player=nil;
+    _playingTake=NO;
     _busy=NO;
     [self controls];
 }
@@ -154,12 +160,34 @@ void menu(id target) {
             auto name=[NSString stringWithUTF8String:page->voice->name.c_str()];
             [_voice addItemWithTitle:[@"Caramel-2 · " stringByAppendingString:name]];
         }
+        _saved=nil;
+        if (page->savedPCM) {
+            [_voice selectItemAtIndex:1];
+            _saved=[[SpeakButton alloc] initWithFrame:page->playRect];
+            _saved.bordered=NO;
+            _saved.target=self;
+            _saved.action=@selector(playSaved:);
+            _saved.toolTip=@"Play the original recording. Edits affect Speak only.";
+            [page addSubview:_saved];
+            NSRect r=page->playRect;
+            CGFloat factor=NSWidth(r)/245.;
+            auto note=label(NSMakeRect(NSMinX(r),NSMinY(r)-24*factor,NSWidth(r),22*factor));
+            note.stringValue=@"Edits change the script only.";
+            note.font=[NSFont systemFontOfSize:11*factor];
+            note.textColor=[NSColor colorWithWhite:.3 alpha:1];
+            note.drawsBackground=YES;
+            note.backgroundColor=NSColor.whiteColor;
+            [page addSubview:note];
+        }
         NSArray *examples=@[
 #ifdef WITH_VOICE
             @"Voice",
 #endif
 #ifdef WITH_DIGITS
             @"Digits",
+#endif
+#ifdef WITH_TAKE
+            @"Saturn",
 #endif
             @"Ada"];
         if (examples.count>1) {
@@ -243,7 +271,10 @@ void menu(id target) {
     } catch (const std::exception &e) {
         auto message=[NSString stringWithUTF8String:e.what()];
         if (_page) [self status:message];
-        else fprintf(stderr,"%s\n",e.what());
+        else {
+            _failedOpen=YES;
+            fprintf(stderr,"%s\n",e.what());
+        }
         return NO;
     }
 }
@@ -269,15 +300,44 @@ void menu(id target) {
         [NSApp terminate:nil];
         return;
     }
+    if (_failedOpen) [self status:@"Unsupported file. Showing the built-in example."];
     [NSApp activate];
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
 - (void)applicationWillTerminate:(NSNotification *)notification { [_speech cancel]; [_player stop]; }
 - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
     if (player!=_player) return;
+    _playingTake=NO;
     _busy=NO;
     [self controls];
     [self status:flag?[NSString stringWithFormat:@"Finished  /  %.2f seconds",player.duration]:@"Playback stopped."];
+}
+- (BOOL)playWave:(NSData *)wave {
+    _player=wave?[[AVAudioPlayer alloc] initWithData:wave error:nil]:nil;
+    if (!_player) return NO;
+    _player.delegate=self;
+#ifdef OFFSCREEN
+    _captured=wave;
+    [self audioPlayerDidFinishPlaying:_player successfully:YES];
+#else
+    if ([_player play]) [self status:[NSString stringWithFormat:@"Playing  /  %.2f seconds",_player.duration]];
+    else [self audioPlayerDidFinishPlaying:_player successfully:NO];
+#endif
+    return YES;
+}
+- (void)playSaved:(id)sender {
+    if (_playingTake) {
+        [self stop];
+        [self status:@"Stopped."];
+        return;
+    }
+    if (_busy || !_page->savedPCM) return;
+    _busy=_playingTake=YES;
+    [self controls];
+    if (![self playWave:[Speech wrapPCM:_page->savedPCM rate:caramel::sample_rate]]) {
+        [self stop];
+        [self status:@"Unable to play this take."];
+    }
 }
 - (void)speak:(id)sender {
     if (_busy) {
@@ -316,28 +376,20 @@ void menu(id target) {
             self->_result.stringValue=error?:@"Unable to generate audio.";
             self->_result.toolTip=error;
         }
-        self->_player=wave?[[AVAudioPlayer alloc] initWithData:wave error:nil]:nil;
-        if (!self->_player) {
+        if (![self playWave:wave]) {
             if (model) self->_weights=nil;
             self->_busy=NO;
             [self controls];
             [self status:error?:@"Unable to play this line."];
-            return;
         }
-        self->_player.delegate=self;
-#ifdef OFFSCREEN
-        self->_captured=wave;
-        [self audioPlayerDidFinishPlaying:self->_player successfully:YES];
-#else
-        if ([self->_player play]) [self status:[NSString stringWithFormat:@"Playing  /  %.2f seconds",self->_player.duration]];
-        else [self audioPlayerDidFinishPlaying:self->_player successfully:NO];
-#endif
     }];
 }
 #ifdef OFFSCREEN
 - (int)check:(int)argc argv:(char **)argv {
     if (argc<5 || ![self load:[NSURL fileURLWithPath:@(argv[1])]]) return 1;
-    _page->editor.string=@(argv[2]);
+    BOOL saved=[@(argv[2]) isEqualToString:@"--play-saved"];
+    if (saved && !_saved) return 1;
+    if (!saved && ![@(argv[2]) isEqualToString:@"--stored"]) _page->editor.string=@(argv[2]);
     if (argc>6 && _page->action) {
         [_tempo selectItemWithTag:atoi(argv[5])];
         [_pitch selectItemWithTag:atoi(argv[6])];
@@ -354,7 +406,7 @@ void menu(id target) {
     auto image=[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
     if (![image writeToFile:@(argv[3]) atomically:NO]) return 2;
     auto started=NSProcessInfo.processInfo.systemUptime;
-    [_speak performClick:nil];
+    [(saved?_saved:_speak) performClick:nil];
     auto end=[NSDate dateWithTimeIntervalSinceNow:90];
     while(_busy && end.timeIntervalSinceNow>0)
         [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.01]];

@@ -1,4 +1,5 @@
 import { fileDigest } from '../card.ts';
+import { MAX_TAKE_BYTES } from '../take.ts';
 import type { ScriptSheet, SavedScript } from '../sheet';
 import { id } from './ui';
 
@@ -36,7 +37,7 @@ export function createSheet(sheet: ScriptSheet) {
 	return processSheet<Uint8Array<ArrayBuffer>>({ op: 'export', sheet });
 }
 export async function parseSheet(file: File, voices: { bytes: Uint8Array<ArrayBuffer> }[]) {
-	if (file.size > 2_500_000) throw new Error('Choose a script PDF from Caramel Cast under 2.5 MB.');
+	if (file.size > MAX_TAKE_BYTES + 500_000) throw new Error('Choose a Cast script PDF under 6 MB.');
 	const result = await processSheet<SavedScript>({
 		op: 'import',
 		file: new Uint8Array(await file.arrayBuffer()),

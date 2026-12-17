@@ -1670,3 +1670,24 @@ progress::-moz-progress-bar {
 #editable-modal .btn {
 	margin-top: 18px;
 }
+.take-exports {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+#share-modal .btn + .btn {
+	margin-top: 10px;
+}
+@media (max-width: 475px) {
+	.take-exports {
+		grid-template-columns: 1fr;
+		gap: 0;
+	}
+	#editable-modal .btn + .btn {
+		margin-top: 8px;
+	}
+	#share-modal .btn {
+		font-size: 13px;
+		padding-inline: 8px;
+	}
+}
