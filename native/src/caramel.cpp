@@ -40,7 +40,7 @@ std::vector<Step> schedule(const Weights &w, int steps) {
     require(steps >= 2 && steps <= 64, "Use 2 to 64 steps");
     const auto dt0 = time_embedding(w, "delta_time_mlp", 0);
     const int skip = std::max(1, (steps + 1) / 25);
-    constexpr double pi = 3.14159265358979323846;
+    static constexpr double pi = 3.14159265358979323846;
     auto at = [steps](int i) {
         float t = float(steps - i) / steps;
         return t + ((std::cos(float(pi / 2) * t) - 1.f) + t);
