@@ -9,24 +9,6 @@ class Vocoder {
     const Weights &w;
     std::unordered_map<string, Float> state;
 
-    void snake(Matrix &x, const string &name) const {
-        const auto &a = w.fp(name, x.cols);
-        thread_local Float scratch;
-        const int n = int(x.data.size());
-        scratch.resize(n);
-        for (int i = 0; i < x.rows; ++i)
-            for (int j = 0; j < x.cols; ++j) scratch[i * x.cols + j] = x[i][j] * a[j];
-#if defined(CARAMEL_ACCELERATE)
-        vvsinf(scratch.data(), scratch.data(), &n);
-#else
-        for (auto &v : scratch) v = std::sin(v);
-#endif
-        for (int i = 0; i < x.rows; ++i)
-            for (int j = 0; j < x.cols; ++j) {
-                float s = scratch[i * x.cols + j];
-                x[i][j] += s * s / (a[j] + 1.e-9f);
-            }
-    }
     Matrix conv(const Matrix &x, const string &kernel, const string &bias, int dilation,
                 bool last = false) {
         const int cols = x.cols;
@@ -58,7 +40,7 @@ class Vocoder {
         const auto &bias = w.fp(name + "sr_bias", x.cols);
         for (int i = 0; i < x.rows; ++i)
             for (int j = 0; j < x.cols; ++j) x[i][j] = x[i][j] * scale[j] + bias[j];
-        snake(x, name + "up_a");
+        snake(x, w.fp(name + "up_a", x.cols));
         // [out, 2*stride, in] × x. Every filter contributes to two adjacent strides.
         Matrix result = project(x, w[name + "up_w"], out * 2 * stride);
         const auto &b = w.fp(name + "up_b", out);
@@ -90,13 +72,13 @@ class Vocoder {
             for (int dilation : {1, 3, 9}) {
                 const string prefix = name + "r" + std::to_string(unit++) + ".";
                 Matrix y = x;
-                snake(y, prefix + "a0");
+                snake(y, w.fp(prefix + "a0", y.cols));
                 y = conv(y, prefix + "w1", prefix + "b1", dilation);
-                snake(y, prefix + "a2");
+                snake(y, w.fp(prefix + "a2", y.cols));
                 x += project(y, w[prefix + "w3"], x.cols, &w.fp(prefix + "b3", x.cols));
             }
         }
-        snake(x, "out.a");
+        snake(x, w.fp("out.a", x.cols));
         auto samples = conv(x, "out.w", "out.b", 1, true).data;
         for (auto &v : samples) v = std::tanh(v);
         return samples;

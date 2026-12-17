@@ -3,11 +3,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <vector>
+#include <algorithm>
+#include <cstring>
 
 namespace caramel {
-// SHA-256 of a bounded in-memory voice card. FIPS 180-4, section 6.2.
-inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t count) {
+// FIPS 180-4, section 6.2. Hash large checkpoints without copying them into RAM.
+template <class Read> inline std::array<uint8_t, 32> sha256_stream(size_t count, Read read) {
     constexpr uint32_t magic[64] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -20,43 +21,57 @@ inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t count) {
     uint32_t hash[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
                         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
     auto ror = [](uint32_t x, int s) { return (x >> s) | (x << (32 - s)); };
-    std::vector<uint8_t> msg(data, data + count);
-    msg.push_back(0x80);
-    while ((msg.size() + 8) % 64) msg.push_back(0);
-    for (int i = 7; i >= 0; --i) msg.push_back(uint8_t((uint64_t(count) * 8) >> (i * 8)));
-    for (size_t off = 0; off < msg.size(); off += 64) {
-        uint32_t w[64]{};
-        for (int i = 0; i < 64; ++i) w[i / 4] = (w[i / 4] << 8) | msg[off + i];
-        for (int i = 16; i < 64; ++i) {
-            uint32_t x = w[i - 15], y = w[i - 2];
-            w[i] = w[i - 16] + (ror(x, 7) ^ ror(x, 18) ^ (x >> 3)) + w[i - 7] +
-                   (ror(y, 17) ^ ror(y, 19) ^ (y >> 10));
+    constexpr size_t block = 65536;
+    std::array<uint8_t, block + 128> msg;
+    for (size_t pos = 0; pos <= count; pos += block) {
+        size_t n = std::min(block, count - pos);
+        if (n) read(msg.data(), n);
+        if (n < block) {
+            msg[n++] = 0x80;
+            while ((n + 8) % 64) msg[n++] = 0;
+            for (int i = 7; i >= 0; --i) msg[n++] = uint8_t((uint64_t(count) * 8) >> (i * 8));
         }
-        auto [a, b, c, d, e, f, g, h] = hash;
-        for (int i = 0; i < 64; ++i) {
-            const uint32_t t1 =
-                h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + magic[i] + w[i];
-            const uint32_t t2 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-            h = g;
-            g = f;
-            f = e;
-            e = d + t1;
-            d = c;
-            c = b;
-            b = a;
-            a = t1 + t2;
+        for (size_t off = 0; off < n; off += 64) {
+            uint32_t w[64]{};
+            for (int i = 0; i < 64; ++i) w[i / 4] = (w[i / 4] << 8) | msg[off + i];
+            for (int i = 16; i < 64; ++i) {
+                uint32_t x = w[i - 15], y = w[i - 2];
+                w[i] = w[i - 16] + (ror(x, 7) ^ ror(x, 18) ^ (x >> 3)) + w[i - 7] +
+                       (ror(y, 17) ^ ror(y, 19) ^ (y >> 10));
+            }
+            auto [a, b, c, d, e, f, g, h] = hash;
+            for (int i = 0; i < 64; ++i) {
+                const uint32_t t1 =
+                    h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + magic[i] + w[i];
+                const uint32_t t2 =
+                    (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
+                h = g;
+                g = f;
+                f = e;
+                e = d + t1;
+                d = c;
+                c = b;
+                b = a;
+                a = t1 + t2;
+            }
+            hash[0] += a;
+            hash[1] += b;
+            hash[2] += c;
+            hash[3] += d;
+            hash[4] += e;
+            hash[5] += f;
+            hash[6] += g;
+            hash[7] += h;
         }
-        hash[0] += a;
-        hash[1] += b;
-        hash[2] += c;
-        hash[3] += d;
-        hash[4] += e;
-        hash[5] += f;
-        hash[6] += g;
-        hash[7] += h;
     }
     std::array<uint8_t, 32> bytes{};
     for (int i = 0; i < 32; ++i) bytes[i] = uint8_t(hash[i / 4] >> (24 - 8 * (i % 4)));
     return bytes;
+}
+inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t count) {
+    return sha256_stream(count, [&](uint8_t *dst, size_t bytes) {
+        std::memcpy(dst, data, bytes);
+        data += bytes;
+    });
 }
 } // namespace caramel

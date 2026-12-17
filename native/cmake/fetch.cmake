@@ -21,6 +21,12 @@ function(fetch name digest)
   file(RENAME "${path}.part" "${path}")
 endfunction()
 
+if(ENCODER_ONLY)
+  set(URL "https://huggingface.co/hahihula/VoxCPM2-audiovae-safetensors/resolve/59de0ef6fe3fe0e1fcc196e043aea6220cf458b9")
+  fetch(audiovae.safetensors 36486f05e5c841139f9a3c6b33d7d84d61e2b85f7ce154bd668a7bc6b5eebdf5)
+  return()
+endif()
+
 fetch(config.json 8e1d5c0363d9cc824d7ac4030c7e67234c4a518566d9ad15b9275b634d2b937e)
 fetch(tokenizer.json f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20)
 fetch(voices.safetensors d7d9b56e15e1a2be6a4200cfae415a86f3c91ef6122a85a1a35ff747dd6f76f1)

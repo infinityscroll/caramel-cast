@@ -70,8 +70,12 @@ class Weights {
     uint64_t embed_offset = 0;
 
   public:
-    explicit Weights(const fs::path &path, bool acoustic = false, bool quantized = false) {
-        std::ifstream in(path, std::ios::binary | std::ios::ate);
+    explicit Weights(const fs::path &path, bool acoustic = false, bool quantized = false)
+        : Weights(std::ifstream(path, std::ios::binary | std::ios::ate), path, acoustic, quantized) {}
+    // The AudioVAE loader supplies a verified file positioned at EOF and
+    // selects only the encoder tensors, leaving the unused decoder on disk.
+    Weights(std::ifstream in, const fs::path &path, bool acoustic, bool quantized,
+            const string &prefix = {}) {
         require(bool(in), "Cannot open " + utf8_path(path));
         const auto bytes = static_cast<uint64_t>(in.tellg());
         require(bytes >= 8 && bytes < (4ull << 30), "Invalid file size for " + utf8_path(path));
@@ -84,7 +88,7 @@ class Weights {
         auto fields = json::parse(header);
         uint64_t total = 0;
         for (const auto &[key, value] : fields.items()) {
-            if (key == "__metadata__") continue;
+            if (key == "__metadata__" || key.compare(0, prefix.size(), prefix) != 0) continue;
             auto &w = weights[key];
             w.shape = value.at("shape").get<std::vector<int>>();
             require(!w.shape.empty() && w.shape.size() <= 5, "Bad tensor rank: " + key);

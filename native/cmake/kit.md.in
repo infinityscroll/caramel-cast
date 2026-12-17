@@ -1,0 +1,43 @@
+# Caramel Cast for @PLATFORM@
+
+Play **ada.cast.wav** to hear Ada. The same WAV carries the information Caramel-2 needs to read a new sentence. Keep the original file intact.
+
+**Experimental build.** @STATUS@
+
+Extract the archive, open a terminal in this folder and check the included card. Card creation and speech run locally. The two optional CMake commands download and verify pinned model files from Hugging Face.
+
+~~~@SHELL@
+@CLI@ --inspect ada.cast.wav
+~~~
+
+Expect `Ada (recording, 5.28 s)`. The recording label means the card came from a reference clip. Ada's reference is synthetic.
+
+## Make a voice card from your WAV
+
+Use a clear 2–12 second uncompressed WAV with one speaker. Only confirm `--permission` if you have permission to create and reuse their voice. Anyone with the resulting card can hear the recording and generate new speech with it.
+
+The first command needs CMake 3.20+ and downloads the 377 MB AudioVAE. Skip it if you have the file and point `--encoder` at it. Card creation works independently of the larger speech model.
+
+~~~@SHELL@
+cmake -DENCODER_ONLY=ON -P fetch.cmake
+@CLI@ --create clip.wav --name River --permission -o river.cast.wav
+~~~
+
+## Read a new line
+
+Fetch the original Caramel-2 files once with CMake 3.20+, about 2.4 GB. If you have them already, skip the first line and point `--weights` at their folder. Allow several GB of available memory for synthesis.
+
+~~~@SHELL@
+cmake -DDIR=weights -P fetch.cmake
+@CLI@ --weights weights --card ada.cast.wav --steps 10 --seed 123 -o line.wav "Someone left a small blue envelope on the kitchen table."
+~~~
+
+Play **line.wav**. For your own voice, replace `ada.cast.wav` with `river.cast.wav`. Choose a fresh output name for each take. Run `@CLI@ --help` to see tones, stock voices and streaming options.
+
+Editing or transcoding a card can remove its embedded voice data. A checksum verifies file integrity and cannot establish consent.
+
+## Credits
+
+Caramel Cast adds a C++17 CPU implementation and reusable voice cards to [Caramel-2](https://github.com/naklecha/caramel-2) by [Cloudy](https://cloudy.so), distilled from [OpenBMB VoxCPM2](https://github.com/OpenBMB/VoxCPM). The recording encoder implements OpenBMB's AudioVAE using [hahihula's safetensors conversion](https://huggingface.co/hahihula/VoxCPM2-audiovae-safetensors). Checkpoints download separately.
+
+Ada's synthetic voice blends [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voices via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The random number layout follows [Apple MLX](https://github.com/ml-explore/mlx/tree/v0.32.5). The JSON parser is [nlohmann/json](https://github.com/nlohmann/json/releases/tag/v3.12.0). See the project's `native/` folder for source and build instructions. Keep NOTICE and the license files with this kit.

@@ -1,10 +1,10 @@
 # Caramel Cast on a CPU
 
-Give the C++17 CLI a playable `voice.cast.wav` and a new line. It reconstructs the speaker, runs [Cloudy’s Caramel-2](https://github.com/naklecha/caramel-2) on the CPU and returns 48 kHz speech. The same binary handles both stock voices. Inference runs offline without Python, a GPU, a web server or a conversion step.
+Turn a short WAV into a playable `voice.cast.wav` with the C++17 CLI. Give the same binary a card and a new line. It reconstructs the speaker, runs [Cloudy’s Caramel-2](https://github.com/naklecha/caramel-2) on the CPU and returns 48 kHz speech. Both stock voices work too. Creation and synthesis run locally without Python, a GPU or a web server.
 
 ## Build
 
-Run these commands from `native/`. You need CMake 3.20+ and a 64-bit little-endian target with a C++17 toolchain. All source dependencies are included. Allow 2.4 GB for model files and a few GB of free memory for inference.
+Run these commands from `native/`. You need CMake 3.20+ and a 64-bit little-endian target with a C++17 toolchain. All source dependencies are included. Creating a card needs the 377 MB AudioVAE. Speaking needs the 2.4 GB Caramel-2 files and a few GB of available memory. Each mode can run independently.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -16,13 +16,28 @@ On Windows, open an x64 Visual Studio developer shell and use the same CMake com
 
 | Target | Status |
 | --- | --- |
-| macOS arm64 | Speech and card import tested on an Apple M5. Accelerate is enabled by default. Compatible systems can use runtime-checked ARM SME kernels. |
+| macOS arm64 | Card creation, import and speech tested on an Apple M5. Accelerate is enabled by default. Compatible systems can use runtime-checked ARM SME kernels. |
+| Linux arm64 | The static musl CLI created an Ada card in an Alpine Linux virtual machine. A separate build also generated speech in that VM. |
 | Windows x64 | Cross-compiled the CLI, library and test executables with Zig 0.14.1 using the GNU ABI. MSVC compilation and native Windows execution remain unverified. |
 | Linux x64 | Cross-compiled the CLI, library and test executables with Zig 0.14.1 using musl. The baseline CLI, card handling, tokenizer and numerical tests ran under [Blink emulation](https://github.com/jart/blink/tree/6a207578f0bf27f74ddc41ec86f014fab472eeb2). Native Linux speech generation remains unverified. |
 
-Both cross-builds covered baseline x86-64 and AVX2/FMA. They used the standalone CPU implementation without an OpenMP runtime or OpenBLAS.
+The portable Linux and Windows builds use Zig 0.14.1, baseline CPU instructions and no OpenMP runtime or OpenBLAS. They favor compatibility. Generating speech can take considerably longer than the duration of the output.
 
 On a CPU with AVX2 and FMA, add `-DCARAMEL_AVX2=ON` when configuring for x86-64. This creates a binary that **requires** those instructions. OpenMP is used when available. For faster float matrix products on Windows or Linux you can install OpenBLAS and configure with `-DCARAMEL_OPENBLAS=ON`.
+
+## Make a card
+
+Use a clear, single-speaker WAV of **2–12 seconds**. Confirm `--permission` only when you have permission to create and reuse this voice. Anyone with the card can play the recording and generate new speech with it.
+
+```sh
+cmake -DENCODER_ONLY=ON -P cmake/fetch.cmake
+./build/caramel --create clip.wav --name River --permission -o river.cast.wav
+./build/caramel --inspect river.cast.wav
+```
+
+On Windows, replace `./build/caramel` with `.\build\Release\caramel.exe` when using a Visual Studio generator. If you have the full pinned file, skip the download and pass `--encoder path/to/audiovae.safetensors`. The default is `audiovae.safetensors` under `--weights`. The loader verifies all 376,889,948 bytes on every import from a recording. It rejects partial or altered files. Choose a fresh output name ending in `.cast.wav`.
+
+The reader accepts uncompressed RIFF WAV with 1–8 channels at 8–192 kHz. It supports PCM8/16/24/32 and IEEE float32/64. It mixes to mono, uses a Kaiser-windowed low-pass filter for resampling, and feeds 16 kHz PCM to the AudioVAE mean encoder. The card contains a 48 kHz preview of the reference, padded to the next 160 ms boundary, and the matching BF16 features.
 
 ## Use a card
 
@@ -67,7 +82,7 @@ Only use voices you created or have permission to use. Treat a card as reusable 
 
 ## Embed it
 
-Link the `caramel_core` target with CMake. The example below keeps one model loaded. The callback receives 48 kHz mono floats and can return `false` to cancel at a patch boundary.
+Link the `caramel_core` target with CMake. For an authorized WAV, call `caramel::create_card("clip.wav", "weights/audiovae.safetensors", "River", "river.cast.wav")`. Creation works without constructing a speech model. The example below keeps one model loaded. The callback receives 48 kHz mono floats and can return `false` to cancel at a patch boundary.
 
 ```cpp
 #include "caramel.hpp"
@@ -87,8 +102,22 @@ The native reader validates the canonical C2V1 RIFF layout, SHA-256, UTF-8 label
 
 ## Verify
 
-The default tests run offline without weights. They cover the card format, Unicode name boundaries, malformed inputs, the noise seed, 28 matrix shapes, three float projection widths and CLI behavior. The kernel tests inherit the same CPU backends as the library. To exercise the full model and callback cancellation, configure with `-DCARAMEL_TEST_WEIGHTS=/absolute/path/to/weights` and optionally `-DCARAMEL_TEST_CARD=/absolute/path/to/voice.cast.wav`, then repeat the build and CTest commands.
+The default tests run offline without weights. They cover recording bounds, WAV parsing, resampling against a SciPy reference, AudioVAE filter normalization and causal convolutions, card serialization, Unicode labels, malformed inputs, the noise seed, 28 matrix shapes, three float projection widths and CLI behavior. The kernel tests inherit the same CPU backends as the library. To exercise the full model and callback cancellation, configure with `-DCARAMEL_TEST_WEIGHTS=/absolute/path/to/weights` and optionally `-DCARAMEL_TEST_CARD=/absolute/path/to/voice.cast.wav`, then repeat the build and CTest commands.
+
+To test actual card creation, inspection and overwrite refusal, configure with `-DCARAMEL_TEST_ENCODER=/path/to/audiovae.safetensors` and `-DCARAMEL_TEST_WAV=/path/to/authorized.wav`. Rerun the build and CTest commands. A separate comparison using synthetic Ada, Oak and Rue recordings on an Apple M5 gave cosine similarity above 0.999996 between the native and MLX BF16 latent vectors for all three cards. Preview samples differed by at most one PCM16 unit. These checks measure numerical agreement on the three inputs. They do not measure voice similarity on new speech.
 
 For a build without Accelerate, SME or OpenMP, set `-DCARAMEL_ACCELERATE=OFF -DCARAMEL_SME=OFF -DCARAMEL_OPENMP=OFF`. The default offline tests and a full-model Ada card smoke test passed on an Apple M5. The unaccelerated build separately passed the offline tests.
+
+## Package a CLI
+
+From `native/` in the full checkout, bundle a release executable with the synthetic Ada card, offline guide, model fetch script, licenses and SHA-256 checksums. The archive excludes model weights.
+
+```sh
+cmake -DBINARY=build/caramel -DPLATFORM=macos-arm64 -DDIR=kits -P cmake/package.cmake
+```
+
+Choose `macos-arm64`, `linux-arm64`, `linux-x86_64` or `windows-x86_64` and point `BINARY` at the actual executable. Use a fresh directory. For a Zig cross-build, add `-DZIG_DIR=/path/to/zig` to include the C and C++ runtime notices. Add a quoted `-DSTATUS=...` to document runtime requirements and which tests ran on this binary. Include any additional dependency notices required by your build.
+
+The recording encoder implements [OpenBMB's AudioVAE](https://github.com/OpenBMB/VoxCPM/blob/300e4260b509066151d623dc9c0aa922cf82232b/src/voxcpm/model/audiovae/audio_vae_v2.py) using [hahihula's safetensors conversion](https://huggingface.co/hahihula/VoxCPM2-audiovae-safetensors).
 
 The model and pipeline come from [Cloudy](https://cloudy.so), distilled from [OpenBMB VoxCPM2](https://github.com/OpenBMB/VoxCPM). This directory contains an independent CPU implementation with Caramel Cast conditioning. See [NOTICE](NOTICE) and [Apache-2.0](LICENSE). The random number layout follows [Apple MLX](https://github.com/ml-explore/mlx/tree/v0.32.5) ([MIT](LICENSE.mlx)). JSON parsing uses [nlohmann/json v3.12.0](https://github.com/nlohmann/json/releases/tag/v3.12.0) ([MIT](include/nlohmann/LICENSE.MIT)). Model weights are downloaded separately.

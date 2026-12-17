@@ -24,6 +24,10 @@ static constexpr const char *usage =
     "caramel [options] \"Hello from the CPU.\"\n"
     "  --weights DIRECTORY    Original Caramel-2 Hugging Face files (default weights)\n"
     "  --voice NAME           female, male or a custom cache name (default female)\n"
+    "  --create WAV           Make a voice card from 2 to 12 seconds of authorized speech\n"
+    "  --name NAME            Display name for the new voice card\n"
+    "  --permission           Confirm permission to reuse this voice (required with --create)\n"
+    "  --encoder FILE         AudioVAE for creation (default weights/audiovae.safetensors)\n"
     "  --card FILE            Read a Caramel Cast .cast.wav voice card\n"
     "  --inspect FILE         Check a voice card without loading the model\n"
     "  --voices FILE          Use a separate voices.safetensors file\n"
@@ -129,7 +133,8 @@ int main(int argc, char **argv) try {
     using std::filesystem::u8path;
     caramel::Options opts;
     string text, weights = "weights", voices, output;
-    string card;
+    string card, recording, name, encoder;
+    bool permission = false, synthesis = false;
     bool tokens = false, raw = false, int8 = false, inspect = false, voice_set = false;
     for (int i = 1; i < argc; ++i) {
         string arg = argument(argv[i]);
@@ -142,8 +147,18 @@ int main(int argc, char **argv) try {
             std::cout << usage;
             return 0;
         }
+        if (arg == "--steps" || arg == "--seed" || arg == "--tone" || arg == "--max-patches")
+            synthesis = true;
         if (arg == "--weights")
             weights = value();
+        else if (arg == "--create")
+            recording = value();
+        else if (arg == "--name")
+            name = value();
+        else if (arg == "--permission")
+            permission = true;
+        else if (arg == "--encoder")
+            encoder = value();
         else if (arg == "--voices")
             voices = value();
         else if (arg == "--voice" || arg == "-v") {
@@ -177,6 +192,23 @@ int main(int argc, char **argv) try {
         else
             text = arg;
     }
+    if (!recording.empty()) {
+        if (!permission)
+            throw std::invalid_argument(
+                "Use --permission only if you have permission to create and reuse this voice");
+        if (output.empty() || name.empty())
+            throw std::invalid_argument(
+                "Use --create clip.wav --name River --permission -o river.cast.wav");
+        if (!text.empty() || !card.empty() || voice_set || !voices.empty() || tokens || raw || int8 ||
+            synthesis)
+            throw std::invalid_argument("Use --create separately from synthesis and inspection");
+        const auto file = encoder.empty() ? u8path(weights) / "audiovae.safetensors" : u8path(encoder);
+        caramel::create_card(u8path(recording), file, name, u8path(output));
+        std::cerr << "Created " << output << ". This file contains a reusable voice.\n";
+        return 0;
+    }
+    if (!name.empty() || !encoder.empty() || permission)
+        throw std::invalid_argument("--name, --permission and --encoder require --create");
     if (!card.empty()) {
         if (voice_set || !voices.empty()) throw std::invalid_argument("Choose --card or --voice");
         opts.card = std::make_shared<caramel::VoiceCard>(caramel::read_card(u8path(card)));

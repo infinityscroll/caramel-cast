@@ -16,6 +16,11 @@ struct VoiceCard {
 };
 VoiceCard read_card(const std::filesystem::path &file);
 
+// Creates a reusable voice from 2–12 seconds of authorized WAV audio.
+// Requires only the pinned AudioVAE, never overwrites the output.
+void create_card(const std::filesystem::path &wav, const std::filesystem::path &encoder,
+                 const std::string &name, const std::filesystem::path &output);
+
 struct Options {
     std::shared_ptr<const VoiceCard> card;
     std::string voice = "caramel-2-female";

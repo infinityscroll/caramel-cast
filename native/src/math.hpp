@@ -30,6 +30,30 @@ struct Matrix {
     }
 };
 
+// Periodic activation shared by the AudioVAE encoder and streaming vocoder.
+// A fixed row batch keeps temporary storage independent of recording length.
+inline void snake(Matrix &x, const Float &a) {
+    int batch = std::max(1, 16384 / x.cols);
+    thread_local Float scratch;
+    for (int start = 0; start < x.rows; start += batch) {
+        int count = std::min(batch, x.rows - start);
+        const int n = count * x.cols;
+        scratch.resize(n);
+        for (int i = 0; i < count; ++i)
+            for (int j = 0; j < x.cols; ++j) scratch[i * x.cols + j] = x[start + i][j] * a[j];
+#if defined(CARAMEL_ACCELERATE)
+        vvsinf(scratch.data(), scratch.data(), &n);
+#else
+        for (auto &v : scratch) v = std::sin(v);
+#endif
+        for (int i = 0; i < count; ++i)
+            for (int j = 0; j < x.cols; ++j) {
+                float s = scratch[i * x.cols + j];
+                x[start + i][j] += s * s / (a[j] + 1.e-9f);
+            }
+    }
+}
+
 inline float dot(const float *a, const float *b, int width) {
 #if defined(__clang__)
 #pragma clang fp reassociate(on)
