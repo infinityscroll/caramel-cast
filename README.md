@@ -1,5 +1,9 @@
 # Caramel Cast
 
+[**Try Voice.pdf**](https://infinityscroll.github.io/caramel-cast/voice.html) · [**Open Caramel Cast**](https://infinityscroll.github.io/caramel-cast/) · [Downloads](https://github.com/infinityscroll/caramel-cast/releases/latest)
+
+**A PDF that can speak.** A whole English speech model fits inside a [954,758-byte PDF](lab/voice/Voice.pdf). Type a line in the [audio reader](https://infinityscroll.github.io/caramel-cast/voice.html) and press **Speak**. The PDF computes every sample. The reader plays it. No login, model download or clipboard.
+
 **A WAV you can rewrite.**
 
 Play [saturn.take.wav](docs/saturn.take.wav) and the Captain points out the rings of Saturn. Drop that same 831 kB file into Cast and you get the **voice, script, word timing and generation settings** back. Change the destination to [the Moon](docs/moon.wav). [Cloudy’s Caramel-2](https://github.com/naklecha/caramel-2) speaks the new line locally.
@@ -12,7 +16,7 @@ Use 2–12 seconds of speech you have permission to use. Cast turns the clip int
 
 ## Try it in one file
 
-1. Download the repo as a ZIP, extract it and open [`docs/index.html`](docs/index.html) in desktop Chrome. Press **Play both** to hear an original and a new line. All four comparisons work offline immediately.
+1. [Open the studio](https://infinityscroll.github.io/caramel-cast/) in desktop Chrome. For offline use, get [Caramel-Cast.html](https://github.com/infinityscroll/caramel-cast/releases/latest/download/Caramel-Cast.html). Press **Play both** to hear an original and a new line. All four comparisons work offline immediately.
 2. Choose **Import card** and open [`docs/saturn.take.wav`](docs/saturn.take.wav). Click a word to hear that part of the line. Playing, editing and exporting work before loading weights.
 3. Write a short English line and choose **Generate speech**. WebGPU runs inference locally. Choose Compact INT8 (1.51 GB) or Original BF16 (2.39 GB). Cast verifies and caches downloads from Hugging Face. You can also select the five [pinned files](models.json) from disk.
 4. To make your own card, choose **New voice**. Record or select clear speech from one person who gave permission. The first card uses a separate 194 MB encoder download. No transcript, account, fine-tuning or audio upload is needed.
@@ -111,7 +115,11 @@ On one ARM64 Linux VM the [portable CPU kernel](bench/cpu.md) cut a 3.52-second 
 
 ## Can it run in a PDF?
 
-[The digit lab](lab/pdf/README.md) runs the **actual final neural layer** of the vocoder inside the Chrome and Firefox PDF readers. Enter one to six digits, render and paste the output into the included offline player. It uses ten prepared feature segments. Free-form text still needs Cast. The everyday script sheet above is a separate, script-free file.
+**[Voice.pdf](lab/voice/README.md)** holds a full 179,545-parameter English model, pronunciation dictionary and synthesizer in the **Speak** button. It's a new voice distilled from [tiny-voca F2](https://huggingface.co/n4ze3m/tiny-voca), separate from Caramel-2. The [offline reader](https://github.com/infinityscroll/caramel-cast/releases/latest/download/Voice.html) puts that actual PDF inside Mozilla PDF.js. Change the pitch, click words to seek, or save a new PDF with a playable WAV.
+
+Chrome and Firefox run the bare form and display a sample count. Live playback of the generated samples needs the audio reader. After **Save → My PDF**, a recipient can play the saved reading with one click in Firefox. [Model, training recipe and checks](lab/voice/engine/README.md) · [Mac reader](lab/reader/README.md)
+
+**[Digits](lab/pdf/README.md)** runs the final neural layer of the actual Caramel-2 vocoder inside a PDF on ten prepared feature segments. [Caramel Reader for Mac](lab/reader/) handles both PDFs and can run the full Caramel-2 CPU model with Ada's script sheet and local weights.
 
 [Watch Firefox compute 314159](docs/digits.mp4) · [Hear the exact PDF output](lab/pdf/pi.wav) · [Open the offline player](lab/pdf/player.html)
 

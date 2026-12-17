@@ -1,0 +1,202 @@
+{
+  "bytes": 1410761,
+  "compressed": 893051,
+  "utterances": [
+    {
+      "text": "Alice left the blue envelope on the kitchen table.",
+      "ms": 362.34,
+      "seconds": 2.773,
+      "heard": "Alice left the blue envelope on the kitchen table.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "A tiny neural voice is speaking inside this document.",
+      "ms": 346.5,
+      "seconds": 3.157,
+      "heard": "A tiny neural voice is speaking inside this document.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "This PDF can speak. Type a sentence and press play.",
+      "ms": 361.57,
+      "seconds": 3.317,
+      "heard": "This PDF can speak, type a sentence and press play.",
+      "edits": 0,
+      "words": 10
+    },
+    {
+      "text": "Would you like some coffee before we leave?",
+      "ms": 250.03,
+      "seconds": 2.197,
+      "heard": "Would you like some coffee before we leave?",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "There are seven different ways to get home.",
+      "ms": 256.24,
+      "seconds": 2.24,
+      "heard": "There are seven different ways to get home.",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "Please remember to take your keys and your coat.",
+      "ms": 267.01,
+      "seconds": 2.4,
+      "heard": "Please remember to take your keys in your coat.",
+      "edits": 1,
+      "words": 9
+    },
+    {
+      "text": "I was certain that the front door was locked.",
+      "ms": 276.96,
+      "seconds": 2.432,
+      "heard": "I was certain that the front door was locked.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "The weather changed just before the train arrived.",
+      "ms": 276.28,
+      "seconds": 2.485,
+      "heard": "The weather changed just before the train arrived.",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "Your next appointment is on Tuesday morning.",
+      "ms": 287.83,
+      "seconds": 2.592,
+      "heard": "Your next appointment is on Tuesday morning.",
+      "edits": 0,
+      "words": 7
+    },
+    {
+      "text": "We can walk to the bridge and watch the boats.",
+      "ms": 257.07,
+      "seconds": 2.304,
+      "heard": "We can walk to the bridge and watch the boats.",
+      "edits": 0,
+      "words": 10
+    },
+    {
+      "text": "Did anyone remember to turn the lights off?",
+      "ms": 244.82,
+      "seconds": 2.229,
+      "heard": "Did anyone remember to turn the lights off?",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "The glass of water stood beside a bowl of fruit.",
+      "ms": 290.71,
+      "seconds": 2.613,
+      "heard": "The glass of water stood beside a bowl of fruit.",
+      "edits": 0,
+      "words": 10
+    },
+    {
+      "text": "An old suitcase was waiting by the front steps.",
+      "ms": 293.32,
+      "seconds": 2.699,
+      "heard": "An old suitcase was waiting by the front steps.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "My favorite book has a picture of the moon.",
+      "ms": 262.76,
+      "seconds": 2.357,
+      "heard": "My favorite book has a picture of the moon.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "Good morning. How are you today?",
+      "ms": 205.19,
+      "seconds": 1.792,
+      "heard": "Good morning, how are you today?",
+      "edits": 0,
+      "words": 6
+    },
+    {
+      "text": "You have 15 minutes left.",
+      "ms": 206.09,
+      "seconds": 1.739,
+      "heard": "You have 15 minutes left.",
+      "edits": 0,
+      "words": 5
+    },
+    {
+      "text": "This page works without an internet connection.",
+      "ms": 347.35,
+      "seconds": 2.549,
+      "heard": "This page works without an internet connection.",
+      "edits": 0,
+      "words": 7
+    },
+    {
+      "text": "Close your eyes and listen to the rain.",
+      "ms": 236.81,
+      "seconds": 2.091,
+      "heard": "Close your eyes and listen to the rain.",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "The quick brown fox jumps over the lazy dog.",
+      "ms": 299.65,
+      "seconds": 2.709,
+      "heard": "The quick brown fox jumps over the lazy dog.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "When does the next bus leave for the city?",
+      "ms": 242.1,
+      "seconds": 2.155,
+      "heard": "When does the next bus leave for the city?",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "The little dog ran across the empty field.",
+      "ms": 270.76,
+      "seconds": 2.411,
+      "heard": "The little dog ran across the empty field.",
+      "edits": 0,
+      "words": 8
+    },
+    {
+      "text": "My computer can speak without a network.",
+      "ms": 268.15,
+      "seconds": 2.4,
+      "heard": "My computer can speak without a network.",
+      "edits": 0,
+      "words": 7
+    },
+    {
+      "text": "She heard a strange noise coming from the attic.",
+      "ms": 277.09,
+      "seconds": 2.539,
+      "heard": "She heard a strange noise coming from the attic.",
+      "edits": 0,
+      "words": 9
+    },
+    {
+      "text": "Look at the stars, they are bright tonight.",
+      "ms": 256.42,
+      "seconds": 2.315,
+      "heard": "Look at the stars, they are bright tonight.",
+      "edits": 0,
+      "words": 8
+    }
+  ],
+  "total_edits": 1,
+  "total_words": 199,
+  "wer": 0.005025125628140704,
+  "exact_lines": 23
+}

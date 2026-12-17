@@ -1,0 +1,35 @@
+{
+  "node": "v24.24.0",
+  "platform": "darwin",
+  "machine": "arm64",
+  "pdfjs": "6.5.438",
+  "text": "This PDF can speak. Type a sentence and press play.",
+  "samples": 79616,
+  "checksum": -273430234,
+  "results": [
+    {
+      "file": "reference.js",
+      "parseMs": 41,
+      "firstMs": 2981,
+      "repeatMs": 3025
+    },
+    {
+      "file": "tiny.js",
+      "parseMs": 31,
+      "firstMs": 1615,
+      "repeatMs": 1662
+    },
+    {
+      "file": "tiny.js",
+      "parseMs": 30,
+      "firstMs": 1617,
+      "repeatMs": 1671
+    },
+    {
+      "file": "reference.js",
+      "parseMs": 28,
+      "firstMs": 2940,
+      "repeatMs": 2908
+    }
+  ]
+}

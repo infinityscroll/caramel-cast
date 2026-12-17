@@ -1,0 +1,13 @@
+{
+	"name": "pdf-speaker-lab",
+	"type": "module",
+	"private": true,
+	"dependencies": {
+		"pdfjs-dist": "6.5.438"
+	},
+	"description": "An offline audio reader for Voice.pdf",
+	"scripts": {
+		"build": "node build.mjs",
+		"test": "node test.mjs"
+	}
+}

@@ -18,8 +18,8 @@ On Windows, open an x64 Visual Studio developer shell and use the same CMake com
 | --- | --- |
 | macOS arm64 | Card creation, import and speech tested on an Apple M5. Accelerate is enabled by default. Compatible systems can use runtime-checked ARM SME kernels. |
 | Linux arm64 | Creation, inspection and speech synthesis passed in an Alpine VM on Apple silicon. [Timings and reproducible inputs](../bench/cpu.md). |
-| Linux x64 | The static musl binary created and inspected a card under QEMU user emulation on Linux. Kernel, tokenizer and file tests ran under emulation. Native x86-64 speech remains unverified. |
-| Windows x64 | Zig 0.14.1, GNU ABI. Under Wine and QEMU the CLI created a card, opened the editable Saturn WAV, read a Unicode path and tokenized an English line. Numerical tests and a read beyond 2 GiB passed. A build of the same speech engine just before adding editable WAV import also rendered “Good morning.” MSVC and native Windows remain unverified. |
+| Linux x64 | The static musl binary created and inspected a card under QEMU user emulation on Linux. Kernel, tokenizer and file tests ran under emulation. The [GitHub Linux runner](https://github.com/infinityscroll/caramel-cast/actions/runs/50021219469) also built the source, passed the offline tests and inspected the example card. Native x86-64 speech remains unverified. |
+| Windows x64 | Zig 0.14.1, GNU ABI. Under Wine and QEMU the CLI created a card, opened the editable Saturn WAV, read a Unicode path and tokenized an English line. Numerical tests and a read beyond 2 GiB passed. A build of the same speech engine just before adding editable WAV import also rendered “Good morning.” The [native Windows CI job](https://github.com/infinityscroll/caramel-cast/actions/runs/50021219469) built with MSVC, passed the offline tests and inspected the Ada card. Full speech on native Windows remains unverified. |
 
 The portable Linux and Windows builds use Zig 0.14.1, baseline CPU instructions and no OpenMP runtime or OpenBLAS. They favor compatibility. Generating speech can take considerably longer than the duration of the output.
 

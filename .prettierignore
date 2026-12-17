@@ -6,3 +6,6 @@ test/fixtures/
 src/encoder-layout.ts
 docs/index.html
 lab/pdf/
+docs/voice.html
+lab/voice/engine/
+lab/voice/button.js

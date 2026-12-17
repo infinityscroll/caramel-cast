@@ -1,0 +1,10 @@
+__pycache__/
+.venv*/
+node_modules/
+assessment/
+labels0/
+teacher.onnx
+reference.js
+retrained.js
+recognizer/
+/student.npz

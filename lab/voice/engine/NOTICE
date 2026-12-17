@@ -1,0 +1,28 @@
+TinyVoice
+An English speech model with 179,545 learned parameters and a JavaScript runtime.
+
+The neural student was trained for this project. It learned durations, pitch
+and filter parameters from Muhammed Nazeem's Apache-2.0 tiny-voca model
+(voice F2, published checkpoint revision dated 2026-11-20). The teacher and
+its waveform samples are absent from the inference bundle. The new student
+uses temporal convolutions and row-scaled int8 weights. Its JavaScript
+source-filter synthesizer implements tiny-voca's cepstral representation with
+a packed real/imaginary FFT and an independent deterministic noise source.
+
+Teacher model and vocabulary
+https://huggingface.co/n4ze3m/tiny-voca/tree/5fe06641d0afecb3c04bc9faca2cf64d9b2b1600
+Architecture reference
+https://github.com/n4ze3m/tiny-voca/tree/8ecb8f250ef9a7fea00a885662b80053e9de81ed
+
+The dictionary is a changed, front-coded version of the published Dizione
+lexicon. The source distribution credits CMUdict and Wikipedia Homograph Data.
+https://github.com/n4ze3m/dizione
+https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690
+
+CMUdict copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+Keep LICENSE.cmudict, LICENSE and this notice with redistributions.
+
+Training text was drawn from public-domain English literature. The reference
+editions are Project Gutenberg eBooks 11, 35, 36, 46, 74, 76, 84, 98, 174,
+345, 1260, 1342, 1400, 1661 and 2701. No text corpus or sound recordings are
+needed during inference.
