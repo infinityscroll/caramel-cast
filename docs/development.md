@@ -91,7 +91,7 @@ export async function openStudio(onProgress, files) {
 
 ## Verification
 
-The first browser test uses local files in an offline, isolated Playwright context. It defaults to installed Chrome. Set `CAST_BROWSER=chromium` for Playwright's installed Chromium. The optional microphone test routes a synthetic fixture through a fake device.
+The first browser test uses local files in an offline, isolated Playwright context. It defaults to installed Chrome. Set `CAST_BROWSER=chromium` for Playwright's installed Chromium. The optional microphone test routes a synthetic fixture through a fake device. The headless Chromium playback tests use a null audio output because physical output devices can become unavailable. They check decoder progress, seek, transitions and actual exported samples without requiring speakers.
 
 ```sh
 npm run build

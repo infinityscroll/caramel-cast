@@ -12,7 +12,7 @@ const browser =
 		? await firefox.launch()
 		: channel === 'webkit'
 			? await webkit.launch()
-			: await chromium.launch({ channel });
+			: await chromium.launch({ channel, args: ['--disable-audio-output'] });
 try {
 	const page = await browser.newPage({ offline: true, viewport: { width: 850, height: 820 } });
 	const errors = [];

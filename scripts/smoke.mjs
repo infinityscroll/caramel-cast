@@ -19,6 +19,9 @@ const browser = await chromium.launch({
 	headless: true,
 	args: [
 		'--enable-gpu',
+		// Keep the real media clock and decoder, independent of host audio
+		// hardware. An unavailable device can stall even muted headless tabs.
+		'--disable-audio-output',
 		'--no-first-run',
 		'--disable-background-networking',
 		'--use-fake-ui-for-media-stream',
