@@ -10,5 +10,7 @@ export {
 	type Progress,
 	type LoadRequest,
 } from './weights.ts';
-export { encodeRecording, validateRecording, MIN_SECONDS, MAX_SECONDS, INPUT_RATE } from './encoder';
+export { encodeRecording } from './encoder';
+export { validateRecording, MIN_SECONDS, MAX_SECONDS, INPUT_RATE } from './clip.ts';
+export { createCard, type CardOptions } from './create.ts';
 export { subtitles, type WordMark } from './marks.ts';

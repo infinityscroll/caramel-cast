@@ -1,4 +1,5 @@
-import { HOP, PATCH, RATE, encodeCard, wav } from '../card.ts';
+import { checkName, encodeCard, wav } from '../card.ts';
+import { decodeClip, upsample, fromClip, INPUT_RATE } from '../clip.ts';
 import {
 	run,
 	refresh,
@@ -12,8 +13,6 @@ import {
 import { button, dialog, id, input, errorIn, swap } from './ui';
 import { stop } from './playback';
 
-const sampleRate = 16000;
-const maxBytes = 15 * 1024 * 1024;
 let audio: Float32Array | undefined;
 let player: HTMLAudioElement | undefined;
 let recorder: MediaRecorder | undefined;
@@ -67,26 +66,8 @@ async function readClip(blob: Blob, name: string) {
 	resetClip();
 	const current = version;
 	try {
-		if (blob.size > maxBytes) throw new Error('Use a clip under 15 MB and 2–12 seconds long.');
-		const ctx = new OfflineAudioContext(1, 1, sampleRate);
-		const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+		const data = await decodeClip(blob);
 		if (version !== current) return;
-		if (decoded.length < sampleRate * 2 || decoded.length > sampleRate * 12)
-			throw new Error('Choose 2–12 seconds of clean speech from one person.');
-		const data = new Float32Array(decoded.length);
-		const channels = decoded.numberOfChannels;
-		for (let ch = 0; ch < channels; ch++) {
-			const x = decoded.getChannelData(ch);
-			for (let i = 0; i < x.length; i++) data[i] += x[i] / channels;
-		}
-		let energy = 0,
-			peak = 0;
-		for (const n of data) {
-			energy += n * n;
-			peak = Math.max(peak, Math.abs(n));
-		}
-		if (!Number.isFinite(energy) || energy / data.length < 1e-7 || peak < 0.002)
-			throw new Error('That clip is too quiet. Try another recording.');
 		audio = data;
 		const preview = await upsample(data, data.length * 3);
 		if (version !== current) return;
@@ -101,7 +82,7 @@ async function readClip(blob: Blob, name: string) {
 		player.onpause = () => set(false);
 		set(false);
 		id('clip-title').textContent = name;
-		id('clip-length').textContent = decoded.duration.toFixed(1) + ' s';
+		id('clip-length').textContent = (data.length / INPUT_RATE).toFixed(1) + ' s';
 		if (!input('name').value.trim()) input('name').focus();
 		controls();
 	} catch (e) {
@@ -114,16 +95,6 @@ async function readClip(blob: Blob, name: string) {
 			);
 		}
 	}
-}
-async function upsample(input: Float32Array, length: number) {
-	const ctx = new OfflineAudioContext(1, length, RATE);
-	const source = ctx.createBufferSource();
-	const buffer = ctx.createBuffer(1, input.length, sampleRate);
-	buffer.getChannelData(0).set(input);
-	source.buffer = buffer;
-	source.connect(ctx.destination);
-	source.start();
-	return (await ctx.startRendering()).getChannelData(0);
 }
 async function record() {
 	if (recording) {
@@ -181,8 +152,10 @@ async function record() {
 async function make() {
 	if (!audio || !input('rights').checked) return;
 	const name = input('name').value.trim();
-	if (!name || /[\p{Cc}\p{Cf}\p{Cs}\/\\]/u.test(name)) {
-		errorIn(modal(), 'Choose a voice name without slashes or control characters.');
+	try {
+		checkName(name);
+	} catch (e) {
+		errorIn(modal(), e);
 		return;
 	}
 	player?.pause();
@@ -191,8 +164,7 @@ async function make() {
 	const task = transfer(modal(), 'Creating voice card');
 	try {
 		const latents = await run<Float32Array>({ op: 'encode', pcm, local: encoder }, task);
-		const samples = await upsample(pcm, (latents.length / PATCH) * HOP);
-		const bytes = await encodeCard({ origin: 'recording', name, samples, latents });
+		const bytes = await encodeCard(await fromClip(name, pcm, latents));
 		await accept(bytes);
 		modal().close();
 	} catch (e) {

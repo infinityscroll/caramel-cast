@@ -40,3 +40,23 @@ test('rejects invalid, unspeakable or oversized sheets and corrupted attachments
 	broken[start + 60] ^= 1;
 	await assert.rejects(readSheet(broken), /changed/);
 });
+
+test('saved forms can relink only to the exact original card digest', async () => {
+	const sheet = await writeSheet({ bytes: voice, text: 'One more take.' });
+	for (const original of [sheet, sample]) {
+		const pdf = await PDFDocument.load(original);
+		const field = pdf.getForm().getTextField('cast_script');
+		field.setText('Edited in a PDF reader.');
+		pdf.catalog.delete(PDFName.of('Names'));
+		const edited = await pdf.save();
+		assert.deepEqual(await readSheet(edited), {
+			text: 'Edited in a PDF reader.',
+			id: Buffer.from(voice.slice(-32)).toString('hex'),
+		});
+		pdf.setSubject('No card digest');
+		await assert.rejects(readSheet(await pdf.save()));
+	}
+	const changed = await PDFDocument.load(sheet);
+	changed.setSubject('Caramel Cast C2V1 ' + 'a'.repeat(64));
+	await assert.rejects(readSheet(await changed.save()), /does not match/);
+});

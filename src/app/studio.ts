@@ -480,7 +480,7 @@ async function importFile(file: File, dropped = false) {
 	if (working || document.querySelector('dialog[open]')) return;
 	try {
 		if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
-			const { text, bytes } = await parseSheet(file);
+			const { text, bytes, relinked } = await parseSheet(file, voices);
 			if (working || document.querySelector('dialog[open]') || !(await mayReplace(text))) return;
 			await addCard(bytes);
 			savedText = text;
@@ -488,7 +488,13 @@ async function importFile(file: File, dropped = false) {
 			display(true);
 			script.focus();
 			notice(
-				'Opened ' + voice.card.name + ' and the saved PDF script. Review the line before generating.',
+				relinked
+					? 'The editor removed the attachment. Reconnected your saved script to ' +
+							voice.card.name +
+							' from this library.'
+					: 'Opened ' +
+							voice.card.name +
+							' and the saved PDF script. Review the line before generating.',
 			);
 			return;
 		}

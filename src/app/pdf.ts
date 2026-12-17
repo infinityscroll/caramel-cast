@@ -1,4 +1,5 @@
-import type { ScriptSheet } from '../sheet';
+import { cardId } from '../card.ts';
+import type { ScriptSheet, SavedScript } from '../sheet';
 import { id } from './ui';
 
 // Parse in an isolated worker and dispose of its entire document tree
@@ -34,7 +35,17 @@ function processSheet<T>(request: unknown): Promise<T> {
 export function createSheet(sheet: ScriptSheet) {
 	return processSheet<Uint8Array<ArrayBuffer>>({ op: 'export', sheet });
 }
-export async function parseSheet(file: File) {
+export async function parseSheet(file: File, voices: { bytes: Uint8Array<ArrayBuffer> }[]) {
 	if (file.size > 2_500_000) throw new Error('Choose a script PDF from Caramel Cast under 2.5 MB.');
-	return processSheet<ScriptSheet>({ op: 'import', file: new Uint8Array(await file.arrayBuffer()) });
+	const result = await processSheet<SavedScript>({
+		op: 'import',
+		file: new Uint8Array(await file.arrayBuffer()),
+	});
+	if ('bytes' in result) return { ...result, relinked: false };
+	const local = voices.find((v) => cardId(v.bytes) === result.id);
+	if (!local)
+		throw new Error(
+			'The editor removed the voice. Import the original .cast.wav or unedited PDF, then open this copy again.',
+		);
+	return { bytes: local.bytes, text: result.text, relinked: true };
 }

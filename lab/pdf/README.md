@@ -44,6 +44,8 @@ Open [the editable script sheet](ada-script.pdf), change the text, then save a c
 
 The sheet generator is [script.py](script.py). From this directory, run `python script.py ../../public/voices/ada.cast.wav build/ada-script.pdf` after creating the build folder and installing the requirements below. An independent PDF.js save test recovered the edited text and all 523,880 bytes of the original attachment. We also loaded that saved copy in Cast. Printing to PDF can remove both the script field and the voice.
 
+**Keep the unedited file.** When we saved changes using PDFKit on macOS 26.6.2, it kept the script but removed the WAV attachment. New sheets carry the card’s C2V1 digest in the PDF subject. Cast can reconnect a stripped sheet to the exact card in the current library, including built-in Ada. If the card is missing, import the original WAV or unedited sheet first, then open the revised PDF again. An invalid or substituted attachment is rejected. Never rely on the digest to prove who created a sheet or who authorized its use.
+
 ## Why a fixed vocabulary
 
 [Evan Zhou’s llm.pdf](https://github.com/EvanZhouDev/llm.pdf) compiles llama.cpp to asm.js and embeds a quantized GGUF file. The author reports about five seconds per token for a 135M model. Caramel’s language model and vocoder use a different architecture. The stock model and vocoder files alone take 2,384,700,844 bytes, roughly 3.18 GB as Base64 before PDF compression and runtime memory. A faster, smaller port would also need a way to play generated samples.

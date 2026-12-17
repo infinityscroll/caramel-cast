@@ -9,24 +9,10 @@ import type { ByteSource } from './gpu/safetensors';
 import { prepareEncoder, type Report } from './weights.ts';
 import { checkPatches } from './card.ts';
 
-export const INPUT_RATE = 16000;
-export const MIN_SECONDS = 2;
-export const MAX_SECONDS = 12;
+import { validateRecording } from './clip.ts';
+
 const STRIDES = [2, 5, 8, 8];
 const BLOCK = 2560; // Four 640-sample latent frames.
-
-export function validateRecording(input: Float32Array) {
-	if (input.length < MIN_SECONDS * INPUT_RATE || input.length > MAX_SECONDS * INPUT_RATE)
-		throw new Error('Choose 2–12 seconds of clean speech from one speaker.');
-	let energy = 0,
-		peak = 0;
-	for (const x of input) {
-		energy += x * x;
-		peak = Math.max(peak, Math.abs(x));
-	}
-	if (!Number.isFinite(energy) || energy / input.length < 1e-7 || peak < 0.002)
-		throw new Error('The clip is too quiet or empty. Try a clearer recording.');
-}
 
 /** Normalized 1-D convolution. PyTorch stores [output, input, kernel].
  * Transpose to [output, kernel * input] and combine weight_g and weight_v.

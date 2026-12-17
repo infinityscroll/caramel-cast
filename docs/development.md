@@ -47,9 +47,11 @@ The studio checks for a usable WebGPU adapter before offering a download or reco
 
 Browser tests used desktop engines. Viewport checks cover 320–1,440 CSS pixels. These results do not establish native Safari, iPhone or Android support. For large downloads, prefer a regular profile with free disk space. A private Chrome context reached its storage quota in one full-model test. The file picker skips persistent storage.
 
-The cache test serves synthetic bytes locally. It exercises interrupted and resumed downloads, corrupted checksums, ignored ranges, opening another page with downloads disabled, and clearing storage. Use CAST_BROWSER=webkit or CAST_BROWSER=firefox for those Playwright engines. The full-model tests above also used real assets.
+The cache test serves synthetic bytes locally. It exercises interrupted and resumed downloads, corrupted checksums, ignored ranges, opening another page with downloads disabled, and clearing storage. Use CAST_BROWSER=webkit or CAST_BROWSER=firefox for those Playwright engines. In a separate fresh Chrome profile we used the normal download buttons in the local HTML. The file hosts returned 1.51 GB of Compact weights and HTTP 206 for the 193,740,300-byte encoder tail. We created a card from a synthetic recording, disabled networking, reloaded the page and loaded the verified Compact cache. The resulting Captain take matched [saturn.wav](saturn.wav) byte for byte.
 
 ## Browser API
+
+[Build and install the typed package](sdk.md) with `npm run sdk`. Run `npm run test:sdk` to pack a clean copy, install it offline and check both documented examples with NodeNext and bundler resolution. The ES module has no external runtime package dependencies. For a microphone or uploaded clip, `createCard(clip, { name, permission: true })` handles Web Audio decoding, feature extraction and the padded preview after you obtain permission. It does not load the speech model.
 
 After `npm run build`, serve `dist/cast.js` over HTTPS or localhost. Include `dist/credits.txt` when redistributing. This is a browser ES module. Run the following after the user requests the download. Pass the selected `.cast.wav` as a browser File. The viewer can connect the returned Blob to an audio element.
 
@@ -83,7 +85,7 @@ export async function openStudio(onProgress, files) {
 - The second argument to `render` also accepts `onChunk(pcm, elapsedMs)`. Each Float32Array holds 7,680 unmastered 48 kHz mono samples. Avoid blocking that callback. An AbortSignal stops the render at a chunk boundary. Save the mastered `take.audio` for finished exports.
 - `encodeRecording` accepts a validated mono Float32Array at 16 kHz, optional progress callback, AbortSignal and optional local AudioVAE file. It returns reference features. Use `encodeCard` with the original clip resampled to 48 kHz, padded to match those features. See [the UI implementation](../src/app/record.ts).
 - `engine.exportVoice(card.latents)` returns safetensors bytes for the current model. No checkpoint files change. [Card and cache details](card-format.md).
-- The two PDF paths are deliberately separate. [Script sheets](../src/sheet.ts) have no document scripts. The app parses a bounded file with a known form field and an uncompressed WAV attachment in a disposable worker. It never executes document actions. [Digits](../lab/pdf/README.md) is a research sample for built-in desktop viewers.
+- The two PDF paths are deliberately separate. [Script sheets](../src/sheet.ts) have no document scripts. The app parses a bounded file with a known form field and an uncompressed WAV attachment in a disposable worker. It never executes document actions. Sheets include the C2V1 footer digest in the subject. If a form editor discards the attachment tree, Cast can reconnect only an exact card already open in the library. This does not rescue flattened text or a missing voice without that card. [Digits](../lab/pdf/README.md) is a research sample for built-in desktop viewers.
 
 ## Verification
 
@@ -96,7 +98,8 @@ npm run test:cache
 CARAMEL_WEIGHTS=./weights npm test
 CARAMEL_WEIGHTS=./q8 CARAMEL_ENCODER=./weights/audiovae.safetensors \
   CAST_TEST_MIC=1 npm run test:browser
-npm run test:cache
+npm run test:sdk
+node scripts/replay.mjs q8 replay weights/audiovae.safetensors
 node docs/word-timing.mjs
 python3 bench/summarize.py
 ```

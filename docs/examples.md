@@ -60,6 +60,13 @@ node scripts/replay.mjs q8 replay
 
 The harness prints hashes and writes new WAVs and JSON into a fresh directory. You can require exact WAV matches by setting `CAST_EXACT=1`. Differences are possible across devices or driver versions. The four original cards also round-trip through the Python and TypeScript readers without changing a byte.
 
+To exercise the [browser SDK](sdk.md) from a recording, supply the separate encoder as the third argument. The test strips the synthetic Captain card down to plain PCM, encodes a fresh card and streams a new line through it. It saves both WAVs next to the four comparisons. Only the first four take part in the exact hash check.
+
+```sh
+python3 scripts/weights.py --encoder-only
+node scripts/replay.mjs q8 replay-with-captain weights/audiovae.safetensors
+```
+
 ## Preview edits
 
 [The eight-second comparison](ada-story.mp4) opens with the full 5.28-second Ada card and follows with the 2.72-second Caramel output. The edit uses constant gain of +4.4 dB for the reference and −4 dB for the second clip. The reference captions use a separate offline CTC alignment. Cast supplied the timing for the generated line. [SRT](ada-story.srt) · [WebVTT](ada-story.vtt).

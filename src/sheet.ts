@@ -12,41 +12,61 @@ import {
 	rgb,
 	type PDFFont,
 } from 'pdf-lib';
-import { decodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
+import { cardId, decodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
 
 const key = PDFName.of;
 export const MAX_SHEET_BYTES = 2_500_000;
 export type ScriptSheet = { bytes: Uint8Array<ArrayBuffer>; text: string };
+export type SavedScript = ScriptSheet | { id: string; text: string };
+const subject = 'Caramel Cast C2V1 ';
 function checkText(text: string) {
 	if (text.length > 600 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text))
 		throw new Error('A script PDF accepts up to 600 characters of plain text.');
 }
 
-export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<ScriptSheet> {
+export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScript> {
 	const invalid =
 		'Choose a Caramel script PDF with one editable script and one original voice card. Printing or flattening can remove them.';
 	if (data.byteLength > MAX_SHEET_BYTES || String.fromCharCode(...data.subarray(0, 5)) !== '%PDF-')
 		throw new Error(invalid);
-	let text: string, bytes: Uint8Array<ArrayBuffer>;
+	let text: string, bytes: Uint8Array<ArrayBuffer> | undefined, id: string | undefined;
 	try {
 		const pdf = await PDFDocument.load(data, { updateMetadata: false });
-		const field = pdf.getForm().getTextField('cast_script');
+		const form = pdf.getForm();
+		if (form.getFields().length !== 1) throw new Error();
+		const field = form.getTextField('cast_script');
+		const meta = pdf.getSubject();
+		if (meta?.startsWith(subject)) {
+			id = meta.slice(subject.length);
+			if (!/^[0-9a-f]{64}$/.test(id)) throw new Error();
+		}
 		text = (field.getText() ?? '').replace(/\r\n?/g, '\n');
-		const tree = pdf.catalog.lookup(key('Names'), PDFDict).lookup(key('EmbeddedFiles'), PDFDict);
-		const names = tree.lookup(key('Names'), PDFArray);
-		if (names.size() !== 2) throw new Error();
-		const spec = names.lookup(1, PDFDict);
-		const stream = spec.lookup(key('EF'), PDFDict).lookup(key('F'));
-		if (!(stream instanceof PDFRawStream)) throw new Error();
-		// Both Cast writers attach the original bytes, without a compression
-		// filter. Reject arbitrary embedded archive data rather than inflating it.
-		if (stream.dict.has(key('Filter')) || stream.getContentsSize() > MAX_CARD_BYTES) throw new Error();
-		bytes = new Uint8Array(stream.getContents());
+		// Apple PDFKit can drop the whole attachment tree when saving
+		// a filled form. A matching card must already exist in Cast in that case.
+		const registry = pdf.catalog.lookupMaybe(key('Names'), PDFDict);
+		if (registry?.has(key('EmbeddedFiles'))) {
+			const tree = registry.lookup(key('EmbeddedFiles'), PDFDict);
+			const names = tree.lookup(key('Names'), PDFArray);
+			if (names.size() !== 2) throw new Error();
+			const spec = names.lookup(1, PDFDict);
+			const stream = spec.lookup(key('EF'), PDFDict).lookup(key('F'));
+			if (!(stream instanceof PDFRawStream)) throw new Error();
+			// Both Cast writers attach the original bytes, without a compression
+			// filter. Reject arbitrary embedded archive data rather than inflating it.
+			if (stream.dict.has(key('Filter')) || stream.getContentsSize() > MAX_CARD_BYTES) throw new Error();
+			bytes = new Uint8Array(stream.getContents());
+		}
 	} catch {
 		throw new Error(invalid);
 	}
 	checkText(text);
+	if (!bytes) {
+		if (id) return { text, id };
+		throw new Error(invalid);
+	}
 	await decodeCard(bytes.buffer);
+	if (id && id !== cardId(bytes))
+		throw new Error('The attached voice does not match the script PDF. Use the original sheet.');
 	return { bytes, text };
 }
 
@@ -70,6 +90,7 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 	const card = await decodeCard(bytes.buffer);
 	const pdf = await PDFDocument.create({ updateMetadata: false });
 	pdf.setTitle('Caramel Cast / ' + card.name);
+	pdf.setSubject(subject + cardId(bytes));
 	pdf.setProducer('Caramel Cast');
 	pdf.setCreator('Caramel Cast');
 	const page = pdf.addPage([612, 792]);
@@ -156,8 +177,8 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 	draw('Use <p:500> for a half-second pause. Short English lines work best.', 43, 262, 11, body, gray);
 	draw('From page to voice', 43, 215, 21, title);
 	const instructions = [
-		'Edit the field above. Save a copy with your changes. Printing can remove the voice.',
-		'Drop the saved PDF into Caramel Cast or choose Import card.',
+		'Edit the field above. Save a copy with changes. Keep the original file.',
+		'Drop the saved PDF into Cast. If your editor removed the voice, import its card first.',
 		'Review the line, then choose Generate speech. The speech model runs in Cast.',
 	];
 	instructions.forEach((s, i) => {

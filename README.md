@@ -2,7 +2,7 @@
 
 **A WAV you can play. A voice you can write for.**
 
-Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recording, then write a line the speaker never said. Cast puts the original audio and reusable speaker features in **one ordinary WAV**. Play it in an audio player. Open it in Cast to generate new speech on your own device.
+Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recording, then write a line the speaker never said. Cast puts a playable reference and reusable speaker features in **one ordinary WAV**. Play it in an audio player. Open it in Cast to generate new speech on your own device.
 
 [**Hear the eight-second comparison**](docs/ada-story.mp4) · [Original WAV](public/voices/ada.cast.wav) · [New line](public/demos/ada.wav) · [Four voices with sound](docs/caramel-cast.mp4)
 
@@ -28,18 +28,35 @@ Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recordi
 - **Direct a take.** Pick a tone, enter a short direction or use `<p:500>` to suggest a pause. Change the seed to try another reading. Compare up to eight recent takes per card.
 - **Hear the stream.** Turn on *Listen while generating* in Take settings. It buffers the first three 160 ms chunks. The finished WAV is mastered separately.
 - **Cut to speech.** Click a word to seek. Export SRT, karaoke WebVTT or word times as JSON. [Four attention heads](docs/word-timing.md) supply timing estimates as speech is generated. Check the audio for missing or mispronounced words.
-- **Hand off a script.** Press **PDF** to attach the voice to an editable form. A collaborator can revise the text, save the form and drop the PDF into Cast. [Try Ada's script](lab/pdf/ada-script.pdf). Save with changes. Printing to PDF can strip the form and voice.
+- **Hand off a script.** Press **PDF** to attach the voice to an editable form. A collaborator can revise the text, save the form and drop the PDF into Cast. [Try Ada's script](lab/pdf/ada-script.pdf). Save with changes and keep the original. Cast can reconnect a missing attachment to the exact card in your library. Printing can erase the form.
 - **Move across runtimes.** The [card format](docs/card-format.md) adds 3.2 kB of features per second. A 5.28-second example is 524 kB, including its PCM audio. Open the same file on WebGPU, MLX or CPU.
 
 ## Pick a runtime
 
 | Environment | What works | Start here |
 | --- | --- | --- |
-| Desktop browser | Record, encode, speak, compare, export | [Self-contained HTML](docs/index.html) · [WebGPU API](docs/development.md) |
+| Desktop browser | Record, encode, speak, compare, export | [Self-contained HTML](docs/index.html) · [TypeScript SDK](docs/sdk.md) |
 | Apple silicon | Encode a recording, synthesize with MLX, export a speaker cache, quantize locally | [Python quickstart](#python-quickstart) |
-| CPU | Read cards or precalculated profiles, stream PCM, save WAV | [C++17 CLI and library](native/README.md) |
+| CPU | Create cards from WAV, speak, stream PCM, save WAV | [C++17 CLI and library](native/README.md) |
 
 Chrome 159 and desktop Playwright WebKit 27.2 generated speech on an Apple M5. [Browser test details](docs/development.md#platform-checks). For new speech use a current desktop browser with WebGPU and several GB of free memory. Try [localhost](docs/development.md) if your browser restricts local files. The layout and examples fit small screens. On-device phone inference is unverified. See [native platform status](native/README.md) for Windows and Linux.
+
+### Browser developers
+
+Run `npm ci` and `npm run sdk` to make a local npm package. The [browser SDK](docs/sdk.md) exports `createCard`, `encodeCard`, `decodeCard` and `Cast.load`. One app can create the voice and a second one can read it. Model files stay separate.
+
+### CPU quickstart
+
+Build the [C++17 CLI](native/README.md) or extract a CLI kit. Run from a kit folder in a terminal. The two CMake commands fetch and verify the models. On Windows use `.\caramel.exe` for the executable.
+
+```sh
+cmake -DENCODER_ONLY=ON -P fetch.cmake
+./caramel --create clip.wav --name River --permission -o river.cast.wav
+cmake -DDIR=weights -P fetch.cmake
+./caramel --card river.cast.wav --steps 10 -o line.wav "Are you still there?"
+```
+
+Use `--permission` only after the speaker agrees. The CPU path is useful on machines without a supported GPU. Speech can be considerably slower than real time.
 
 ### Python quickstart
 

@@ -66,6 +66,7 @@ def make(card, output):
     t(42, 44, "Caramel-2 by Cloudy    /    Synthetic reference from Kokoro", 10, color=MUTED)
     t(570, 44, "SHA-256   " + HASH[:12], 10, MONO, MUTED, True)
     writer = page.writer()
+    writer.add_metadata({"/Subject": "Caramel Cast C2V1 " + raw[-32:].hex()})
     embedded = writer.add_attachment(CARD, raw)
     embedded.description = TextStringObject("Ada / synthetic Caramel Cast voice reference and WAV preview")
     embedded.subtype = NameObject("/audio/wav")

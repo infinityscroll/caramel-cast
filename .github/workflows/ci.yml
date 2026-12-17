@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run build
+      - run: npm run test:sdk
       - name: Check that the offline HTML matches the sources
         run: cmp docs/index.html dist/index.html
       - run: npx playwright install --with-deps chromium

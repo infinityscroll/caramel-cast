@@ -54,8 +54,9 @@ export function wav(samples: Float32Array) {
 	return pcm16(samples);
 }
 
-function checkName(name: string) {
+export function checkName(name: string) {
 	if (
+		typeof name !== 'string' ||
 		name !== name.trim() ||
 		name.length < 1 ||
 		[...name].length > 36 ||
@@ -75,6 +76,12 @@ export function checkPatches(latents: Float32Array) {
 	}
 	if (energy < 1e-6) throw new Error('This voice is empty.');
 	return patches;
+}
+
+// Compare only cards already validated by decodeCard. C2V1 ends in the
+// SHA-256 digest of every preceding byte, including audio and speaker data.
+export function cardId(bytes: Uint8Array) {
+	return Array.from(bytes.subarray(-HASH_SIZE), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export async function encodeCard(card: VoiceCard): Promise<Uint8Array<ArrayBuffer>> {

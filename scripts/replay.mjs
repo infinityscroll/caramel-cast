@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
-const [weights, output] = process.argv.slice(2);
+const [weights, output, encoder] = process.argv.slice(2);
 if (!weights || !output) throw new Error('Pass the Q8 directory and a new output directory.');
 const file = (name) => fileURLToPath(new URL('../' + name, import.meta.url));
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -79,6 +79,53 @@ try {
 			JSON.stringify({ text, seed, steps, seconds: result.seconds, marks: result.marks }, null, 2) +
 				'\n',
 			{ flag: 'wx' },
+		);
+	}
+	// Optionally test recording-to-speech with the public SDK. Strip all features
+	// from the synthetic Captain card before giving its plain audio to createCard.
+	if (encoder) {
+		await page.setInputFiles('#card', file('docs/captain.cast.wav'));
+		await page.setInputFiles('#weights', resolve(encoder));
+		const text = "If you look to your left, you'll see the rings of Saturn.";
+		const result = await page.evaluate(async (text) => {
+			const source = await lib.decodeCard(await document.querySelector('#card').files[0].arrayBuffer());
+			const clip = new Blob([lib.wav(source.samples)], { type: 'audio/wav' });
+			const fresh = await lib.createCard(clip, {
+				name: 'Captain',
+				permission: true,
+				encoder: document.querySelector('#weights').files[0],
+			});
+			const bytes = await lib.encodeCard(fresh);
+			const speaker = await lib.decodeCard(bytes.buffer);
+			const chunks = [];
+			const { audio, marks, seconds } = await engine.render(
+				{ text, speaker, seed: 123, steps: 10 },
+				{ onChunk: (x) => chunks.push(x.length) },
+			);
+			return {
+				clip: bytes.toBase64(),
+				audio: lib.wav(audio).toBase64(),
+				marks,
+				seconds,
+				chunks,
+				name: speaker.name,
+				audible: audio.some((x) => Math.abs(x) > 0.01),
+			};
+		}, text);
+		assert.equal(result.name, 'Captain');
+		assert.ok(result.chunks.length > 6 && result.chunks.every((n) => n === 7680));
+		assert.ok(result.audible);
+		assert.equal(result.marks.map((m) => m.word).join(' '), text);
+		const clip = Buffer.from(result.clip, 'base64');
+		const take = Buffer.from(result.audio, 'base64');
+		await writeFile(resolve(output, 'captain.cast.wav'), clip, { flag: 'wx' });
+		await writeFile(resolve(output, 'saturn.wav'), take, { flag: 'wx' });
+		console.log(
+			'Captain re-encoded and rendered offline',
+			result.seconds,
+			'seconds in',
+			result.chunks.length,
+			'chunks.',
 		);
 	}
 	await page.evaluate(() => engine.destroy());
