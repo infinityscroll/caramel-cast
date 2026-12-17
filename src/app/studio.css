@@ -162,6 +162,19 @@ nav,
 	border-radius: 12px;
 	padding: 0 16px;
 }
+.pdf-lab {
+	color: #9d3512;
+	background: #ffeadb;
+	text-decoration: none;
+}
+.pdf-lab:hover {
+	background: #ffd9bf;
+}
+@media (max-width: 740px) {
+	.pdf-lab {
+		display: none;
+	}
+}
 .btn:active:not(:disabled),
 .play:active:not(:disabled),
 .card-btn:active:not(:disabled) {

@@ -7,7 +7,7 @@
 	},
 	"description": "An offline audio reader for Voice.pdf",
 	"scripts": {
-		"build": "node build.mjs",
+		"build": "node build.mjs && node build.mjs --digits",
 		"test": "node test.mjs"
 	}
 }

@@ -10,3 +10,4 @@ native/include/nlohmann/** linguist-vendored
 docs/voice.html -text -diff linguist-generated
 lab/voice/engine/tiny.js -diff linguist-generated
 lab/voice/engine/model/lexicon.tsv -diff linguist-vendored
+docs/digits.html -text -diff linguist-generated

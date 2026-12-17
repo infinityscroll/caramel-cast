@@ -5,12 +5,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@HASH@' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f0e9">
-  <title>Voice.pdf · A voice inside a PDF · Caramel Cast</title>
+  <!--voice--><title>Voice.pdf · A voice inside a PDF · Caramel Cast</title>
   <meta name="description" content="Type a line and hear a 179,545-parameter English voice run inside a real PDF. One file. No model download, login or API.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ffdfb7'/%3E%3Cpath d='M8 17v6m6-12v18m6-23v28m6-22v16m6-11v6' stroke='%23c74415' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!--/voice--><!--digits--><title>Digits.pdf · Caramel-2 inside a PDF</title>
+  <meta name="description" content="Turn digits into speech with Caramel-2’s final vocoder layer inside a live PDF. One file, with local audio playback.">
+<!--/digits-->  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23ffdfb7'/%3E%3Cpath d='M8 17v6m6-12v18m6-23v28m6-22v16m6-11v6' stroke='%23c74415' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>@STYLE@</style>
 </head>
-<body>
+<body data-reader="@MODE@">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="sound" viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-16v12m5-8v4" stroke-width="2.65"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M4 16v3.5h16V16M12 3v11m-5-5 5 5 5-5"/></symbol>
@@ -35,26 +37,26 @@
       <div class="menu">
         <button class="outline" id="downloads" aria-expanded="false" aria-controls="assets" disabled><svg><use href="#down"/></svg>Save<svg><use href="#caret"/></svg></button>
         <div id="assets" hidden>
-          <button id="saveCopy"><svg><use href="#pdf"/></svg><span>My PDF<small id="saveHint">Keep your line and the model</small></span></button>
+          <!--voice--><button id="saveCopy"><svg><use href="#pdf"/></svg><span>My PDF<small id="saveHint">Keep your line and the model</small></span></button><!--/voice-->
           <button id="saveApp"><svg><use href="#device"/></svg><span>Offline reader<small>One HTML file with sound</small></span></button>
-          <button id="savePDF"><svg><use href="#down"/></svg><span>Original Voice.pdf<small>The embedded document</small></span></button>
+          <button id="savePDF"><svg><use href="#down"/></svg><span>Original @DOC@.pdf<small>The embedded document</small></span></button>
         </div>
       </div>
     </nav>
   </header>
   <main>
-    <section id="sheet" aria-label="Voice.pdf, one-page interactive document" aria-busy="true">
+    <section id="sheet" aria-label="@DOC@.pdf, one-page interactive document" aria-busy="true">
       <canvas id="paper" aria-hidden="true"></canvas>
-      <h1 class="sr">Voice.pdf</h1>
-      <div id="opening" role="status"><svg><use href="#sound"/></svg><span>Opening Voice.pdf…</span><noscript>Enable JavaScript to open the audio reader.</noscript></div>
+      <h1 class="sr">@DOC@.pdf</h1>
+      <div id="opening" role="status"><svg><use href="#sound"/></svg><span>Opening @DOC@.pdf…</span><noscript>Enable JavaScript to open the audio reader.</noscript></div>
       <div id="form" hidden>
         <div class="lineLabel">
-          <label for="line">Your text</label>
-          <button type="button" id="example"><svg><use href="#die"/></svg>Try a line</button>
+          <label for="line"><!--voice-->Your text<!--/voice--><!--digits-->Your digits<!--/digits--></label>
+          <button type="button" id="example"><svg><use href="#die"/></svg><!--voice-->Try a line<!--/voice--><!--digits-->Try a number<!--/digits--></button>
         </div>
         <div id="edit">
           <div id="follow" hidden aria-hidden="true"></div>
-          <textarea id="line" maxlength="140" lang="en" spellcheck="false" autocomplete="off" aria-label="Your text. Up to 140 English characters." placeholder="Type a short line in English…"></textarea>
+          <!--voice--><textarea id="line" maxlength="140" lang="en" spellcheck="false" autocomplete="off" aria-label="Your text. Up to 140 English characters." placeholder="Type a short line in English…"></textarea><!--/voice--><!--digits--><textarea id="line" maxlength="11" inputmode="numeric" spellcheck="false" autocomplete="off" aria-label="Your number, one to six digits" placeholder="314159"></textarea><!--/digits-->
           <span id="count" aria-hidden="true"></span>
         </div>
         <div class="transport">
@@ -66,7 +68,7 @@
           <output id="clock" aria-label="Playback time">0:00</output>
         </div>
         <div class="tools">
-          <label>Speed
+          <!--voice--><label>Speed
             <span class="pick"><select id="tempo" aria-label="Speed">
               <option value="0.75">0.75×</option><option value="0.9">0.9×</option>
               <option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
@@ -77,7 +79,8 @@
               <option value="-4">−4</option><option value="-2">−2</option><option value="0" selected>0</option><option value="2">+2</option><option value="4">+4</option>
             </select><svg><use href="#caret"/></svg></span>
           </label>
-          <div class="space"></div>
+<!--/voice--><!--digits--><div class="source-credit"><b>Caramel-2</b> by Cloudy<span>Ten prepared digits. One neural output layer.</span></div>
+<!--/digits-->          <div class="space"></div>
           <button type="button" class="outline" id="saveWav" disabled title="Speak first to generate a WAV"><svg><use href="#down"/></svg>WAV</button>
         </div>
       </div>
@@ -89,12 +92,14 @@
     <div id="details" hidden></div>
   </main>
   <footer>
-    <button id="openPDF"><svg><use href="#pdf"/></svg>Open saved PDF</button>
+    <!--voice--><button id="openPDF"><svg><use href="#pdf"/></svg>Open saved PDF</button>
     <input id="selectPDF" type="file" accept=".pdf,application/pdf" hidden>
-    <span aria-hidden="true">·</span>
+<!--/voice--><!--digits--><a href="https://infinityscroll.github.io/caramel-cast/voice.html" target="_blank" rel="noopener noreferrer"><svg><use href="#pdf"/></svg>Try English sentences</a>
+<!--/digits-->    <span aria-hidden="true">·</span>
+    <!--voice--><a href="https://infinityscroll.github.io/caramel-cast/digits.html" target="_blank" rel="noopener noreferrer">Caramel-2 digits</a><span aria-hidden="true">·</span><!--/voice-->
     <a href="https://github.com/infinityscroll/caramel-cast/tree/main/lab/voice" target="_blank" rel="noopener noreferrer">View source <svg><use href="#arrow"/></svg></a>
   </footer>
-  <dialog id="export" aria-labelledby="saveHeading">
+  <!--voice--><dialog id="export" aria-labelledby="saveHeading">
     <button type="button" id="dismiss" aria-label="Close"><svg><use href="#cross"/></svg></button>
     <h2 id="saveHeading">Save your PDF</h2>
     <p id="included"></p>
@@ -102,16 +107,21 @@
     <p class="hint">Anyone who opens the link can read your text in the address bar and browser history. Leave this off to share a PDF without adding text to its link.</p>
     <button class="primary" id="confirm"><svg><use href="#down"/></svg>Save PDF</button>
   </dialog>
-  <dialog id="help" aria-labelledby="heading">
+<!--/voice-->  <dialog id="help" aria-labelledby="heading">
     <button type="button" id="close" aria-label="Close"><svg><use href="#cross"/></svg></button>
-    <h2 id="heading">The voice is in the PDF.</h2>
+    <!--voice--><h2 id="heading">The voice is in the PDF.</h2>
     <p>Type a short English line and press <b>Speak</b>. Select a word during playback to hear it again. Change the pitch or speed to direct a new reading.</p>
     <p>The PDF’s button holds a pronunciation dictionary, a 179,545-parameter neural network and a synthesizer. Mozilla PDF.js runs that button inside its QuickJS sandbox. This reader turns the returned samples into sound.</p>
     <p><b>Save → My PDF</b> keeps the model and your text. Speak first to add a playable snapshot for compatible readers like Firefox and attach the WAV. Changing text in a PDF leaves that recording intact. You can reopen the PDF here. Only the built-in document can run code. A saved file supplies data.</p>
     <p><b>Save → Offline reader</b> gives you this entire app in one file. Open it in a current desktop browser. It runs locally, including under airplane mode.</p>
     <p>Chrome and Firefox can run the bare PDF but lack a speaker for its generated samples. Desktop Acrobat may use a device voice. This experiment uses TinyVoice, a small English model trained for this project. For voice cloning, try <a href="https://infinityscroll.github.io/caramel-cast/" target="_blank" rel="noopener noreferrer">Caramel-2 in Cast</a>.</p>
-    <details><summary>Credits and licenses</summary>
-      <p>PDF.js from Mozilla, with a local QuickJS loader. The PDF editor uses pdf-lib. Typeface credits, training sources and license texts follow.</p>
+<!--/voice--><!--digits--><h2 id="heading">Digits inside a PDF</h2>
+    <p>Type one to six digits, then press <b>Speak</b>. It reads each digit separately, even leading zeros. Click a digit during playback to return to it.</p>
+    <p>The button inside <b>Digits.pdf</b> runs the last neural layer of Cloudy’s Caramel-2 vocoder on ten precomputed feature segments. It selects those segments in your chosen order, generates 48 kHz samples and returns them through a PDF form field.</p>
+    <p>The reader uses Mozilla PDF.js and its QuickJS sandbox. It connects the original PDF to your speakers. You can save a WAV or download the entire offline reader from <b>Save</b>.</p>
+    <p>For arbitrary English sentences, <a href="https://infinityscroll.github.io/caramel-cast/voice.html" target="_blank" rel="noopener noreferrer">Voice.pdf</a> runs a different, much smaller model. For the full Caramel-2 network, try <a href="https://infinityscroll.github.io/caramel-cast/" target="_blank" rel="noopener noreferrer">Cast</a>.</p>
+<!--/digits-->    <details><summary>Credits and licenses</summary>
+      <p>PDF.js from Mozilla, with a local QuickJS loader. <!--voice-->The PDF editor uses pdf-lib. <!--/voice-->Software notices and credits follow.</p>
       <pre>@LICENSES@</pre>
     </details>
   </dialog>

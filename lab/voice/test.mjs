@@ -28,12 +28,20 @@ assert(original.length < 1_000_000);
 assert(!html.includes('speechSynthesis'));
 const pinned = await readFile(resolve(dir, '../reader/Pins.h'), 'utf8');
 assert(pinned.includes(sha(original)));
-if (process.argv[2]) {
-	const fresh = await readFile(process.argv[2], 'utf8');
+function checkFiles(html, payload, fresh) {
 	assert.equal(sha(html.replace(tags, '')), sha(fresh.replace(tags, '')));
 	const sources = payloads(fresh);
 	for (const name of Object.keys(payload)) assert.equal(sha(payload[name]), sha(sources[name]), name);
 }
+const digitsPath = resolve(dir, '../../docs/digits.html');
+const digitsHTML = await readFile(digitsPath, 'utf8');
+const digitData = payloads(digitsHTML);
+const digitsPDF = await readFile(resolve(dir, '../pdf/digits.pdf'));
+assert.equal(sha(digitData.pdf), sha(digitsPDF));
+assert(pinned.includes(sha(digitsPDF)));
+assert.deepEqual(Object.keys(digitData), ['pdf', 'renderer', 'parser', 'worker', 'quick']);
+if (process.argv[2]) checkFiles(html, payload, await readFile(process.argv[2], 'utf8'));
+if (process.argv[3]) checkFiles(digitsHTML, digitData, await readFile(process.argv[3], 'utf8'));
 const which = process.env.CAST_BROWSER || 'chrome';
 const driver = { firefox, webkit }[which] || chromium;
 const b = await driver.launch(
@@ -206,12 +214,31 @@ try {
 	await by('line').press('Control+Enter');
 	await p.waitForFunction(() => !document.getElementById('saveWav').disabled);
 	assert.equal(sha(await download('saveWav', 'Voice.wav')), sha(second));
+	// Exercise the unchanged Caramel-2 form and compare with a recording
+	// independently extracted from a stock Firefox run of the original.
+	await p.goto(pathToFileURL(digitsPath).href);
+	await by('form').waitFor();
+	assert.equal(await by('line').inputValue(), '2048');
+	await by('line').fill('314159');
+	await speak();
+	const pi = await download('saveWav', 'Digits.wav');
+	assert.equal(pi.readUInt32LE(24), 48000);
+	assert.equal(sha(pi), sha(await readFile(resolve(dir, '../pdf/pi.wav'))));
+	await by('line').fill('007');
+	await speak();
+	assert.match(await by('details').textContent(), /0 0 7.*86400 samples/);
+	await by('line').fill('1234567');
+	await click('speak');
+	await waitFor('feedback', 'one to six digits');
+	assert(await by('saveWav').isDisabled());
+	await click('downloads');
+	assert.equal(sha(await download('savePDF', 'Digits.pdf')), sha(digitsPDF));
 	assert.deepEqual(errors, []);
 	assert.deepEqual(external, []);
 	console.log(
 		which,
 		b.version(),
-		'offline, two real PDF renders, saved recording, edited copy, audio clock, mobile layout and downloads passed',
+		'offline Voice and Digits, saved recording, edited copy, mobile layout and downloads passed',
 	);
 } finally {
 	await b.close();

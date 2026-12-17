@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,458
+[A neural voice inside a 954,758-byte PDF.]
+
+2
+00:00:02,458 --> 00:00:05,238
+I’m a PDF. I can speak for myself.
+
+3
+00:00:05,238 --> 00:00:08,535
+[Change the sentence. The PDF runs it again.]
+
+4
+00:00:08,535 --> 00:00:10,487
+The printer is going to be furious.
+
+5
+00:00:10,487 --> 00:00:14,085
+[Send the page with its voice and recording.]

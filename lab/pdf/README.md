@@ -4,7 +4,15 @@ Enter up to six digits. The [PDF](digits.pdf) runs the final neural layer of Clo
 
 [Watch Firefox render the first six digits of π](../../docs/digits.mp4) · [Listen to 314159](pi.wav) · [Captions](../../docs/digits.vtt)
 
-## Try it offline
+## Try it in one click
+
+Open the [audio-enabled digits reader](https://infinityscroll.github.io/caramel-cast/digits.html), type a number and press **Speak**. The reader sends your input to this exact PDF's button in the PDF.js sandbox. It plays the returned samples and lets you jump between digits. The WAV for `314159` matches [the original Firefox output](pi.wav) byte for byte. Leading zeros work automatically.
+
+To run offline, use **Save → Offline reader** or download [Digits.html](https://github.com/infinityscroll/caramel-cast/releases/latest/download/Digits.html). For arbitrary short English phrases use [Voice.pdf](../voice/README.md), which uses a much smaller voice model.
+
+## Inspect the original form in a stock browser
+
+This manual verification path lets you compare the stock viewer’s output independently of the audio reader.
 
 1. Open [digits.pdf](digits.pdf) in the built-in Firefox or Chrome viewer. Use a made-up number such as `592846`. For leading zeros, type spaces between digits as in `0 0 3 7 0 1`.
 2. Press **Render digits** and check the number in the status line. Click inside **Audio output**, select all the text in that box and copy it.
@@ -18,7 +26,7 @@ The [sample WAV](measured.wav) came from the Firefox run for `592846`. Use it if
 
 - **Before the PDF is built**, Caramel-2 generates each digit in isolation with its stock female voice. MLX runs the first six vocoder blocks. We trim silence, keep the previous six frames for the output filter, and quantize the 32 activation channels to 8 bits each.
 - **Inside the reader**, [the button script](digits.js) selects the features for each digit in the requested order. It runs the actual learned Snake activation, causal 7-by-32 convolution and tanh. It levels the results, fades the edges, inserts 60 ms gaps and writes the samples into a form field as Base64 PCM16. The document carries no WAVs, PCM recordings or preassembled number sequences.
-- **After copying**, the player decodes the Base64 and adds the WAV header. All waveform generation happened in the PDF. The digits have a deliberate, separate-word cadence. General text, free-form prosody and direct audio playback remain outside this experiment.
+- **During playback**, the reader decodes the Base64 and adds a WAV header for downloads. All waveform generation happened in the PDF. The digits have a deliberate, separate-word cadence. The document itself has no direct audio output in those stock readers.
 
 ## What we measured
 

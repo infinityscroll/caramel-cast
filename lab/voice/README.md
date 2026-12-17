@@ -6,6 +6,8 @@
 
 Write a short English line and press **Speak**. Click a word during playback to jump to it. Change the speed or pitch to try a different delivery. Everything needed for speech is already in the 954,758-byte PDF. The HTML file bundles the document, a PDF reader and the controls for listening.
 
+[Watch the real-time demo](https://infinityscroll.github.io/caramel-cast/voice.mp4) · [Captions](../../docs/voice.vtt) · [Open the finished PDF in desktop Firefox](https://infinityscroll.github.io/caramel-cast/voice-note.pdf) · [Hear its WAV directly](https://infinityscroll.github.io/caramel-cast/voice-note.wav)
+
 ## What you can send someone
 
 - **A WAV.** Press **WAV** for an ordinary 24 kHz mono recording.
@@ -36,11 +38,11 @@ As a quick check, type `A brave new day.` with the default settings. The result 
 | A saved reading in Firefox 160 | Same form, plus an independent media annotation | One click plays the saved recording |
 | Desktop Acrobat with a compatible installed voice | Can request [Acrobat TTS](https://opensource.adobe.com/dc-acrobat-sdk-docs/library/jsapiref/JS_API_AcroJS.html#tts) | Device voice only. Queue logic tested with a mock. Acrobat was unavailable for a device test. |
 
-The reader was tested offline with Chrome, Playwright Firefox and WebKit on a Mac. Stock Firefox 160.0.1 played a saved 2.272-second annotation to completion. Its WAV and the downloaded WAV matched byte for byte. Playback tests observed decoded samples and media clocks with output muted or virtualized. A narrow desktop viewport was also checked. Physical phone testing is still open.
+The reader was tested offline with Chrome, Playwright Firefox and WebKit on a Mac. Stock Firefox 160.0.1 played the saved 1.93-second line about a printer and a second 2.272-second test line to completion. Its WAV and the downloaded WAV matched byte for byte. Playback tests observed decoded samples and media clocks with output muted or virtualized. A narrow desktop viewport was also checked. Physical phone testing is still open.
 
 ## How small and how fast?
 
-This is a **separate English voice** trained for the PDF. It has 179,545 learned parameters. [TinyVoice](engine/) learned from Muhammed Nazeem’s [tiny-voca F2](https://huggingface.co/n4ze3m/tiny-voca/tree/5fe06641d0afecb3c04bc9faca2cf64d9b2b1600). For arbitrary voices and Caramel-2, use [Cast](../../README.md). To run the last layer of the actual Caramel-2 vocoder in a PDF, try [Digits](../pdf/README.md).
+This is a **separate English voice** trained for the PDF. It has 179,545 learned parameters. [TinyVoice](engine/) learned from Muhammed Nazeem’s [tiny-voca F2](https://huggingface.co/n4ze3m/tiny-voca/tree/5fe06641d0afecb3c04bc9faca2cf64d9b2b1600). For arbitrary voices and Caramel-2, use [Cast](../../README.md). To run the last layer of the actual Caramel-2 vocoder in a PDF, try [Digits](https://infinityscroll.github.io/caramel-cast/digits.html). The same page renderer, sandbox and playback controls handle the [original digits experiment](../pdf/README.md).
 
 - **1.87× synthesis speedup** on one M5 in a [controlled PDF.js QuickJS benchmark](engine/eval/README.md). The median first call fell from 3.016 s to 1.612 s for 3.317 s of speech. That comparison excludes opening the PDF, parsing, audio encoding and playback.
 - **1,403,904 matching samples** in a 24-line comparison against the slower reference implementation on Node 24. This is a regression test, separate from speech quality.

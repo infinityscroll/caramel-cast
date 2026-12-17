@@ -48,7 +48,8 @@ jobs:
           node engine/test.cjs
           python make.py --output "$RUNNER_TEMP/Voice.pdf"
           node build.mjs "$RUNNER_TEMP/voice.html"
-          node test.mjs "$RUNNER_TEMP/voice.html"
+          node build.mjs --digits "$RUNNER_TEMP/digits.html"
+          node test.mjs "$RUNNER_TEMP/voice.html" "$RUNNER_TEMP/digits.html"
       - run: python -m unittest discover -s test -v
         env:
           PYTHONPATH: python

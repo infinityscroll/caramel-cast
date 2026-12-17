@@ -1,6 +1,6 @@
 # Origins and credit
 
-Caramel Cast is an independent project. The repository includes inference code and synthetic samples. The model checkpoints download separately.
+Caramel Cast is an independent project. The repository includes inference code and synthetic samples. The full Caramel-2 checkpoints download separately. The PDF lab ships its own small model.
 
 ## Speech
 
@@ -9,6 +9,12 @@ Caramel Cast is an independent project. The repository includes inference code a
 - [Stanislav Khromov's Caramel-2 WebGPU port](https://github.com/khromov/caramel-2/tree/9bcd107931088d0be417b184c663a8b213ebb095/webgpu) supplies the TypeScript primitives in `src/gpu` under [Apache-2.0](https://github.com/khromov/caramel-2/blob/9bcd107931088d0be417b184c663a8b213ebb095/LICENSE). Cast changes `model.ts` to support the calibrated solver and word timing. `sampler.ts` is new. `src/random.ts` adapts the Rust implementation in `webgpu/wasm/src/rng.rs` following [Apple MLX](https://github.com/ml-explore/mlx) ([MIT](native/LICENSE.mlx)). The browser's Compact option uses [Khromov's INT8 checkpoint](https://huggingface.co/skhromov/caramel-2-int8). [models.json](models.json) records exact revisions, file sizes and digests.
 - The four built-in references and the Captain walkthrough clip use blended [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voices with [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1). Caramel-2 reads each second line. See the [demo recipe](docs/examples.md).
 - The CPU port credits [nlohmann/json](native/include/nlohmann/LICENSE.MIT), Apple MLX and Cloudy in [native](native/README.md). The PDF experiment includes its own [NOTICE](lab/pdf/NOTICE).
+
+## Talking PDFs
+
+- [Voice.pdf](lab/voice/README.md) embeds [TinyVoice](lab/voice/engine/README.md), a new model learned from Muhammed Nazeem’s [tiny-voca](https://huggingface.co/n4ze3m/tiny-voca/tree/5fe06641d0afecb3c04bc9faca2cf64d9b2b1600). The [model notice](lab/voice/engine/NOTICE) and [licenses](lab/voice/CREDITS.txt) include the Dizione and CMUdict credits. The PDF and its reader retain those notices.
+- [Mozilla PDF.js](https://github.com/mozilla/pdf.js) and [QuickJS](https://bellard.org/quickjs/) run the PDF forms. The [reader build](lab/voice/build.mjs) adapts the module loaders for local files, includes the Apache and MIT license texts and preserves the original sandbox code.
+- The [digits experiment](lab/pdf/README.md) includes Cloudy’s [Caramel-2 notice](lab/pdf/NOTICE). The [Mac reader](lab/reader/) uses system frameworks and the native Cast engine.
 
 ## Browser bundle
 

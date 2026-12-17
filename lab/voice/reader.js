@@ -9,15 +9,20 @@
 		button = $('speak'),
 		feedback = $('feedback'),
 		seek = $('seek');
-	const hz = 24000,
+	const digits = body.dataset.reader === 'digits';
+	const fieldName = digits ? 'digits' : 'line';
+	const title = digits ? 'Digits' : 'Voice';
+	const hz = digits ? 48000 : 24000,
 		capacity = 1800 * 256;
-	const examples = [
-		'I live inside a PDF. What should I say next?',
-		'The last train to London leaves in 15 minutes.',
-		'Please leave the blue envelope on the kitchen table.',
-		'I have no mouth, but I can still read the fine print.',
-		'Three little words. Bring more coffee.',
-	];
+	const examples = digits
+		? ['314159', '007', '592846', '12345', '101']
+		: [
+				'I live inside a PDF. What should I say next?',
+				'The last train to London leaves in 15 minutes.',
+				'Please leave the blue envelope on the kitchen table.',
+				'I have no mouth, but I can still read the fine print.',
+				'Three little words. Bring more coffee.',
+			];
 	let objects, lib, data, vm, workerURL, writer, ctx, work, take, sound;
 	let startTime = 0,
 		offset = 0,
@@ -66,10 +71,14 @@
 		button.dataset.symbol = id;
 	}
 	function count() {
-		$('count').textContent = line.value.length + ' / 140';
+		$('count').textContent = digits ? '1 to 6 digits' : line.value.length + ' / 140';
 	}
 	function home() {
-		report('Runs locally  ·  179,545 parameters  ·  24 kHz');
+		report(
+			digits
+				? 'Runs locally  ·  Caramel-2 output layer  ·  48 kHz'
+				: 'Runs locally  ·  179,545 parameters  ·  24 kHz',
+		);
 	}
 	function panel(open) {
 		$('assets').hidden = !open;
@@ -80,7 +89,10 @@
 		seek.disabled = !ready;
 		$('saveWav').disabled = !ready;
 		$('saveWav').title = ready ? 'Download this recording' : 'Speak first to generate a WAV';
-		$('saveHint').textContent = ready ? 'Keep this text, voice and WAV' : 'Keep your line and the model';
+		if (!digits)
+			$('saveHint').textContent = ready
+				? 'Keep this text, voice and WAV'
+				: 'Keep your line and the model';
 		$('info').hidden = !ready;
 		if (!ready) $('details').hidden = true;
 	}
@@ -118,19 +130,38 @@
 		paint();
 	}
 
+	// The original Digits document returns only audio and a receipt. Recover
+	// word spans from its exact 48 kHz segment lengths and 60 ms gaps.
+	function digitTimes(result, count) {
+		const text = line.value.replace(/ /g, '');
+		const sizes = [27840, 16320, 13920, 17280, 15840, 23040, 24480, 24960, 22080, 25920];
+		let head = 0;
+		const words = Array.from(text, (word) => {
+			const start = head;
+			const end = start + sizes[Number(word)];
+			head = end + 2880;
+			return { word, start: start / hz, end: end / hz };
+		});
+		if (result.split('/')[0].replace(/ /g, '') !== text || head - 2880 !== count)
+			throw new Error('The digit count changed. Try again.');
+		return words;
+	}
+
 	function pcmFrom(output) {
 		const { pcm, marks, result } = output;
 		if (!pcm || pcm.length > (capacity * 8) / 3 || pcm.length % 4)
 			throw new Error('The PDF returned invalid audio.');
-		const digest = result.match(/#([0-9a-f]{8})$/)?.[1];
-		let hash = 2166136261;
-		for (let i = 0; i < pcm.length; i++) hash = Math.imul(hash ^ pcm.charCodeAt(i), 16777619);
-		if (digest !== (hash >>> 0).toString(16).padStart(8, '0'))
-			throw new Error('The audio fingerprint did not match.');
+		if (!digits) {
+			const digest = result.match(/#([0-9a-f]{8})$/)?.[1];
+			let hash = 2166136261;
+			for (let i = 0; i < pcm.length; i++) hash = Math.imul(hash ^ pcm.charCodeAt(i), 16777619);
+			if (digest !== (hash >>> 0).toString(16).padStart(8, '0'))
+				throw new Error('The audio fingerprint did not match.');
+		}
 		const bytes = decode(pcm);
 		if (!bytes.length || bytes.length % 2 || bytes.length > capacity * 2)
 			throw new Error('Invalid sample count.');
-		const words = JSON.parse(marks);
+		const words = digits ? digitTimes(result, bytes.length / 2) : JSON.parse(marks);
 		if (
 			!Array.isArray(words) ||
 			words.length > 140 ||
@@ -278,11 +309,15 @@
 		$('details').textContent =
 			'PDF output  ·  ' +
 			take.result.replace(/\s+\/\s+/g, '  ·  ') +
-			'\n24,000 Hz mono · 16-bit PCM · FNV-1a over the PDF audio field' +
+			(digits
+				? '\n48,000 Hz mono · 16-bit PCM · Caramel-2 vocoder'
+				: '\n24,000 Hz mono · 16-bit PCM · FNV-1a over the PDF audio field') +
 			'\n' +
 			(imported
 				? 'Restored from saved fields. No imported scripts ran.'
-				: 'Voice.pdf → Speak → PDF.js sandbox → Web Audio');
+				: digits
+					? 'Digits.pdf → Render digits → PDF.js sandbox → Web Audio'
+					: 'Voice.pdf → Speak → PDF.js sandbox → Web Audio');
 		offset = 0;
 		label('play', 'Play');
 		report(
@@ -299,7 +334,9 @@
 			take.duration.toFixed(2) +
 			' s  ·  ' +
 			take.samples.length.toLocaleString('en-US') +
-			' samples  ·  24 kHz'
+			' samples  ·  ' +
+			hz / 1000 +
+			' kHz'
 		);
 	}
 	function prepareSound() {
@@ -392,6 +429,11 @@
 			play();
 			return;
 		}
+		if (digits && !/^[0-9]{1,6}$/.test(line.value.replace(/ /g, ''))) {
+			failure('Enter one to six digits. Spaces are fine.');
+			line.focus();
+			return;
+		}
 		if (!/[a-zA-Z0-9]/.test(line.value)) {
 			failure('Enter a short line in English.');
 			line.focus();
@@ -401,7 +443,7 @@
 			failure('Use at most 140 characters.');
 			return;
 		}
-		const input = line.value;
+		const input = digits ? line.value.replace(/ /g, '') : line.value;
 		const began = performance.now();
 		report('Generating speech inside the PDF…', 'busy');
 		label('stop', 'Stop');
@@ -430,8 +472,8 @@
 			w.postMessage({
 				objects,
 				line: input,
-				tempo: Number($('tempo').value),
-				pitch: Number($('pitch').value),
+				tempo: digits ? 1 : Number($('tempo').value),
+				pitch: digits ? 0 : Number($('pitch').value),
 				size: data.length,
 				assembly: vm,
 			});
@@ -446,18 +488,19 @@
 
 	function setInput(text, tempo = '1', pitch = '0') {
 		if (typeof text !== 'string' || text.length > 140) throw new Error('Enter up to 140 characters.');
-		for (const [id, value] of [
-			['tempo', tempo],
-			['pitch', pitch],
-		]) {
-			const select = $(id);
-			if (![...select.options].some((o) => o.value === String(value)))
-				throw new Error('Unknown voice setting.');
+		if (!digits) {
+			for (const [id, value] of [
+				['tempo', tempo],
+				['pitch', pitch],
+			]) {
+				const select = $(id);
+				if (![...select.options].some((o) => o.value === String(value)))
+					throw new Error('Unknown voice setting.');
+				select.value = value;
+			}
 		}
 		discard();
 		line.value = text;
-		$('tempo').value = tempo;
-		$('pitch').value = pitch;
 		count();
 	}
 
@@ -477,8 +520,8 @@
 		});
 		button.onclick = speak;
 		$('example').onclick = () =>
-			setInput(examples[example++ % examples.length], $('tempo').value, $('pitch').value);
-		$('tempo').onchange = $('pitch').onchange = discard;
+			setInput(examples[example++ % examples.length], $('tempo')?.value, $('pitch')?.value);
+		if (!digits) $('tempo').onchange = $('pitch').onchange = discard;
 		$('follow').onclick = () => {
 			if (sound) pause();
 			line.focus();
@@ -487,31 +530,33 @@
 			if (take) jump(Number(seek.value) * take.duration);
 		};
 		$('saveWav').onclick = () => {
-			if (take) save(wav(take.bytes), 'Voice.wav', 'audio/wav');
+			if (take) save(wav(take.bytes), title + '.wav', 'audio/wav');
 		};
 		$('downloads').disabled = false;
 		$('downloads').onclick = () => panel($('assets').hidden);
-		$('savePDF').onclick = () => save(data, 'Voice.pdf', 'application/pdf');
-		$('saveApp').onclick = () => save(original, 'Voice.html', 'text/html');
-		$('saveCopy').onclick = askToSave;
-		$('dismiss').onclick = () => $('export').close();
-		$('confirm').onclick = async () => {
-			$('confirm').disabled = true;
-			try {
-				await storePDF();
-			} catch (e) {
-				report(e.message, 'error');
-			} finally {
-				$('confirm').disabled = false;
-				$('export').close();
-			}
-		};
-		$('openPDF').onclick = () => $('selectPDF').click();
-		$('selectPDF').onchange = () => {
-			const file = $('selectPDF').files[0];
-			$('selectPDF').value = '';
-			if (file) restore(file).catch((e) => report(e.message, 'error'));
-		};
+		$('savePDF').onclick = () => save(data, title + '.pdf', 'application/pdf');
+		$('saveApp').onclick = () => save(original, title + '.html', 'text/html');
+		if (!digits) {
+			$('saveCopy').onclick = askToSave;
+			$('dismiss').onclick = () => $('export').close();
+			$('confirm').onclick = async () => {
+				$('confirm').disabled = true;
+				try {
+					await storePDF();
+				} catch (e) {
+					report(e.message, 'error');
+				} finally {
+					$('confirm').disabled = false;
+					$('export').close();
+				}
+			};
+			$('openPDF').onclick = () => $('selectPDF').click();
+			$('selectPDF').onchange = () => {
+				const file = $('selectPDF').files[0];
+				$('selectPDF').value = '';
+				if (file) restore(file).catch((e) => report(e.message, 'error'));
+			};
+		}
 		document.addEventListener('click', (e) => {
 			if (!e.target.closest('#downloads')) panel(false);
 		});
@@ -576,9 +621,9 @@
 		await parsePDF(data.slice(), async (doc) => {
 			const page = await doc.getPage(1);
 			objects = await doc.getFieldObjects();
-			const input = objects.get('line')[0],
+			const input = objects.get(fieldName)[0],
 				run = objects.get('run')[0];
-			if (!run.actions.has('Mouse Up') || input.charLimit !== 140)
+			if (!run.actions.has('Mouse Up') || input.charLimit !== (digits ? 11 : 140))
 				throw new Error('Unexpected PDF controls.');
 			const viewport = page.getViewport({ scale: Math.max(2, Math.min(devicePixelRatio * 1.5, 3)) });
 			const canvas = $('paper');
@@ -586,18 +631,19 @@
 			canvas.height = Math.ceil(viewport.height);
 			await page.render({ canvas, viewport, annotationMode: lib.AnnotationMode.DISABLE }).promise;
 		});
-		const input = objects.get('line')[0];
+		const input = objects.get(fieldName)[0];
 		$('opening').hidden = true;
 		$('sheet').setAttribute('aria-busy', 'false');
 		$('form').hidden = false;
 		line.maxLength = input.charLimit;
-		setInput(input.value);
+		setInput(String(input.value));
 		bind();
-		applyLink();
+		if (!digits) applyLink();
 	}
 	start().catch((error) => {
 		console.error(error);
-		$('opening').querySelector('span').textContent = 'Open Voice.html in a current desktop browser.';
+		$('opening').querySelector('span').textContent =
+			'Open ' + title + '.html in a current desktop browser.';
 		report('Could not start the local PDF engine.', 'error');
 	});
 })();

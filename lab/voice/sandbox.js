@@ -4,12 +4,13 @@
 self.window = self;
 
 function render(objects, line, module, size) {
-	const id = (name) => objects.get(name)[0].id;
+	const id = (name) => objects.get(name)?.[0].id;
+	const digits = objects.has('digits');
 	const sandbox = new Sandbox(self, module);
 	const output = { pcm: '', marks: '', result: '' };
 	const receive = ({ detail: event }) => {
 		for (const key of Object.keys(output)) {
-			if (event.id === id(key) && typeof event.value === 'string') output[key] = event.value;
+			if (event.id && event.id === id(key) && typeof event.value === 'string') output[key] = event.value;
 		}
 	};
 	self.addEventListener('updatefromsandbox', receive);
@@ -22,9 +23,10 @@ function render(objects, line, module, size) {
 		});
 		// Use the same two events as a commit followed by a click in a PDF viewer.
 		sandbox.dispatchEvent({
-			id: id('line'),
+			id: id(digits ? 'digits' : 'line'),
 			name: 'Keystroke',
-			value: line,
+			// Preserve leading zeros through PDF.js numeric field coercion.
+			value: digits ? Array.from(line).join(' ') : line,
 			willCommit: true,
 			commitKey: 1,
 		});
@@ -41,8 +43,10 @@ function render(objects, line, module, size) {
 self.onmessage = async ({ data: { objects, line, tempo, pitch, size, assembly } }) => {
 	try {
 		const module = await QuickJS({ wasmBinary: assembly, locateFile: (name) => name });
-		objects.get('tempo')[0].value = String(tempo);
-		objects.get('pitch')[0].value = String(pitch);
+		if (objects.has('tempo')) {
+			objects.get('tempo')[0].value = String(tempo);
+			objects.get('pitch')[0].value = String(pitch);
+		}
 		self.postMessage(render(objects, line, module, size));
 	} catch (e) {
 		self.postMessage({ error: String(e?.message || e).slice(0, 150) });

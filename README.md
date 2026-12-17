@@ -2,9 +2,17 @@
 
 [**Try Voice.pdf**](https://infinityscroll.github.io/caramel-cast/voice.html) · [**Open Caramel Cast**](https://infinityscroll.github.io/caramel-cast/) · [Downloads](https://github.com/infinityscroll/caramel-cast/releases/latest)
 
-**A PDF that can speak.** A whole English speech model fits inside a [954,758-byte PDF](lab/voice/Voice.pdf). Type a line in the [audio reader](https://infinityscroll.github.io/caramel-cast/voice.html) and press **Speak**. The PDF computes every sample. The reader plays it. No login, model download or clipboard.
+## A PDF that can speak
 
-**A WAV you can rewrite.**
+[**Type a line and press Speak**](https://infinityscroll.github.io/caramel-cast/voice.html). The 954,758-byte [PDF](https://infinityscroll.github.io/caramel-cast/Voice.pdf) runs a 179,545-parameter English model. The reader plays the samples. No login, separate model download or clipboard.
+
+[**Watch with sound**](https://infinityscroll.github.io/caramel-cast/voice.mp4) · [Hear a saved PDF in Firefox](https://infinityscroll.github.io/caramel-cast/voice-note.pdf) · [See how it works](lab/voice/README.md)
+
+[![The voice reads a new line about a printer. Click to try your own text.](docs/voice.gif)](https://infinityscroll.github.io/caramel-cast/voice.html)
+
+The PDF uses a tiny, single-voice model. For custom voices, use the Caramel-2 studio below. The [digits demo](https://infinityscroll.github.io/caramel-cast/digits.html) runs the last layer of the actual Caramel-2 vocoder inside a second PDF.
+
+## A WAV you can rewrite
 
 Play [saturn.take.wav](docs/saturn.take.wav) and the Captain points out the rings of Saturn. Drop that same 831 kB file into Cast and you get the **voice, script, word timing and generation settings** back. Change the destination to [the Moon](docs/moon.wav). [Cloudy’s Caramel-2](https://github.com/naklecha/caramel-2) speaks the new line locally.
 
@@ -121,7 +129,7 @@ Chrome and Firefox run the bare form and display a sample count. Live playback o
 
 **[Digits](lab/pdf/README.md)** runs the final neural layer of the actual Caramel-2 vocoder inside a PDF on ten prepared feature segments. [Caramel Reader for Mac](lab/reader/) handles both PDFs and can run the full Caramel-2 CPU model with Ada's script sheet and local weights.
 
-[Watch Firefox compute 314159](docs/digits.mp4) · [Hear the exact PDF output](lab/pdf/pi.wav) · [Open the offline player](lab/pdf/player.html)
+[Watch Firefox compute 314159](docs/digits.mp4) · [Hear the exact PDF output](lab/pdf/pi.wav) · [Play your own number](https://infinityscroll.github.io/caramel-cast/digits.html)
 
 ## Build and credit
 
