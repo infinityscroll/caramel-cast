@@ -17,9 +17,9 @@ On Windows, open an x64 Visual Studio developer shell and use the same CMake com
 | Target | Status |
 | --- | --- |
 | macOS arm64 | Card creation, import and speech tested on an Apple M5. Accelerate is enabled by default. Compatible systems can use runtime-checked ARM SME kernels. |
-| Linux arm64 | The static musl CLI created an Ada card in an Alpine Linux virtual machine. A separate build also generated speech in that VM. |
-| Windows x64 | Cross-compiled the CLI, library and test executables with Zig 0.14.1 using the GNU ABI. MSVC compilation and native Windows execution remain unverified. |
-| Linux x64 | Cross-compiled the CLI, library and test executables with Zig 0.14.1 using musl. The baseline CLI, card handling, tokenizer and numerical tests ran under [Blink emulation](https://github.com/jart/blink/tree/6a207578f0bf27f74ddc41ec86f014fab472eeb2). Native Linux speech generation remains unverified. |
+| Linux arm64 | Creation, inspection and speech synthesis passed in an Alpine VM on Apple silicon. [Timings and reproducible inputs](../bench/cpu.md). |
+| Linux x64 | The static musl binary created and inspected a card under QEMU user emulation on Linux. Kernel, tokenizer and file tests ran under emulation. Native x86-64 speech remains unverified. |
+| Windows x64 | Zig 0.14.1, GNU ABI. Under Wine and QEMU the CLI created a card, opened the editable Saturn WAV, read a Unicode path and tokenized an English line. Numerical tests and a read beyond 2 GiB passed. A build of the same speech engine just before adding editable WAV import also rendered “Good morning.” MSVC and native Windows remain unverified. |
 
 The portable Linux and Windows builds use Zig 0.14.1, baseline CPU instructions and no OpenMP runtime or OpenBLAS. They favor compatibility. Generating speech can take considerably longer than the duration of the output.
 
@@ -41,7 +41,7 @@ The reader accepts uncompressed RIFF WAV with 1–8 channels at 8–192 kHz. It 
 
 ## Use a card
 
-Keep the original `.cast.wav` intact. An audio editor may discard the embedded voice chunk. Inspecting a card works without weights.
+Keep the original `.cast.wav` or `.take.wav` intact. An audio editor may discard the embedded voice chunk. Inspecting either works without weights. For example, `./build/caramel --inspect ../docs/saturn.take.wav` reports the 5.12-second Captain recording. Use the same file with `--card` to speak new words. The CLI verifies both container checksums and extracts only the speaker. It ignores the saved script and browser settings.
 
 ```sh
 ./build/caramel --inspect voice.cast.wav
@@ -102,11 +102,25 @@ The native reader validates the canonical C2V1 RIFF layout, SHA-256, UTF-8 label
 
 ## Verify
 
-The default tests run offline without weights. They cover recording bounds, WAV parsing, resampling against a SciPy reference, AudioVAE filter normalization and causal convolutions, card serialization, Unicode labels, malformed inputs, the noise seed, 28 matrix shapes, three float projection widths and CLI behavior. The kernel tests inherit the same CPU backends as the library. To exercise the full model and callback cancellation, configure with `-DCARAMEL_TEST_WEIGHTS=/absolute/path/to/weights` and optionally `-DCARAMEL_TEST_CARD=/absolute/path/to/voice.cast.wav`, then repeat the build and CTest commands.
+The default tests run offline without weights. They cover recording bounds, WAV parsing, resampling against a SciPy reference, AudioVAE filter normalization and causal convolutions, card serialization, Unicode labels, malformed inputs, the noise seed, 28 INT8 shapes, 105 float products, three projection widths and CLI behavior. The kernel tests inherit the same CPU backends as the library. To exercise the full model and callback cancellation, configure with `-DCARAMEL_TEST_WEIGHTS=/absolute/path/to/weights` and optionally `-DCARAMEL_TEST_CARD=/absolute/path/to/voice.cast.wav`, then repeat the build and CTest commands.
+
+With the pinned model on disk you can also run `./build/caramel-checkpoint weights/model.safetensors`. It checks the 2,201,743,416-byte file length, seeks across 2 GiB and checks the final eight bytes and short reads. The file is never rewritten. This catches 32-bit offsets in Windows standard libraries before a full render.
 
 To test actual card creation, inspection and overwrite refusal, configure with `-DCARAMEL_TEST_ENCODER=/path/to/audiovae.safetensors` and `-DCARAMEL_TEST_WAV=/path/to/authorized.wav`. Rerun the build and CTest commands. A separate comparison using synthetic Ada, Oak and Rue recordings on an Apple M5 gave cosine similarity above 0.999996 between the native and MLX BF16 latent vectors for all three cards. Preview samples differed by at most one PCM16 unit. These checks measure numerical agreement on the three inputs. They do not measure voice similarity on new speech.
 
 For a build without Accelerate, SME or OpenMP, set `-DCARAMEL_ACCELERATE=OFF -DCARAMEL_SME=OFF -DCARAMEL_OPENMP=OFF`. The default offline tests and a full-model Ada card smoke test passed on an Apple M5. The unaccelerated build separately passed the offline tests.
+
+## Cross-compile the portable CLIs
+
+From `native/` on a Unix host with CMake and Zig 0.14.1 on PATH, run any of the following. Each command creates an independent Release build in `build/<platform>/`. The target uses baseline CPU features. A second argument overrides the build directory.
+
+```sh
+sh cmake/cross.sh windows-x86_64
+sh cmake/cross.sh linux-x86_64
+sh cmake/cross.sh linux-arm64
+```
+
+Run the built programs on a matching system. The script compiles the tests and never downloads checkpoints. For a faster build tuned to the local processor, see the native CMake options above.
 
 ## Package a CLI
 

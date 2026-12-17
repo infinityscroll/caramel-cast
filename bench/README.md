@@ -4,6 +4,8 @@
 
 These are small local measurements on one 24 GiB machine. They do not predict speed on your GPU or establish which voice a listener prefers. Run `python3 bench/summarize.py` from the repository root to recompute the tables directly from 112 per-take measurements. Each row links to the prompts, timings, automatic transcripts and scores.
 
+See [portable CPU comparisons](cpu.md) for single-threaded ARM64 measurements with the C++ CLI.
+
 ## Browser
 
 Chrome 159.0.8154.59, WebGPU, Compact INT8, 1.509 GB of model files. Higher speed means more generated audio per wall second. First PCM is the median elapsed time until the first unmastered 160 ms block.

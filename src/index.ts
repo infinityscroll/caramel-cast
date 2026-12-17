@@ -14,3 +14,4 @@ export { encodeRecording } from './encoder';
 export { validateRecording, MIN_SECONDS, MAX_SECONDS, INPUT_RATE } from './clip.ts';
 export { createCard, type CardOptions } from './create.ts';
 export { subtitles, type WordMark } from './marks.ts';
+export { encodeTake, decodeTake, MAX_TAKE_BYTES, type EditableTake } from './take.ts';

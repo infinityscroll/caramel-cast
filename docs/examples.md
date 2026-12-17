@@ -17,6 +17,8 @@ The four built-in cards use synthetic, blended [Kokoro](https://huggingface.co/h
 
 The last six blends were also part of the [exploratory evaluation](../bench/README.md). The four built-in cards were chosen during development. They show what worked well.
 
+[![Four synthetic voice cards reading the same line. Open for audio.](caramel-cast.gif)](caramel-cast.mp4)
+
 ## Recreate a reference
 
 Use [model-files-v1.1](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) with `kokoro-onnx==0.6.1`, `onnxruntime==1.32.0`, `phonemizer==3.6.0`, `espeakng-loader==0.2.4`, NumPy and SoundFile. Use a separate environment for this stage. The source files' SHA-256 values follow.
@@ -58,9 +60,9 @@ python3 scripts/weights.py --format q8 --dir q8
 node scripts/replay.mjs q8 replay
 ```
 
-The harness prints hashes and writes new WAVs and JSON into a fresh directory. You can require exact WAV matches by setting `CAST_EXACT=1`. Differences are possible across devices or driver versions. The four original cards also round-trip through the Python and TypeScript readers without changing a byte.
+The harness renders the four example lines, then opens [the editable Saturn take](saturn.take.wav) and renders both the Saturn and Moon lines using the embedded card. It prints hashes and writes new WAVs and JSON into a fresh directory. You can require exact WAV matches by setting `CAST_EXACT=1`. Differences are possible across devices or driver versions. The four original cards also round-trip through the Python and TypeScript readers without changing a byte.
 
-To exercise the [browser SDK](sdk.md) from a recording, supply the separate encoder as the third argument. The test strips the synthetic Captain card down to plain PCM, encodes a fresh card and streams a new line through it. It saves both WAVs next to the four comparisons. Only the first four take part in the exact hash check.
+To exercise the [browser SDK](sdk.md) from a recording, supply the separate encoder as the third argument. The test strips the synthetic Captain card down to plain PCM, encodes a fresh card and streams a new line through it. It saves both WAVs next to the four comparisons. The exact hash check covers the six plain WAVs from the original cards. It excludes speech from this newly encoded card.
 
 ```sh
 python3 scripts/weights.py --encoder-only
@@ -69,11 +71,23 @@ node scripts/replay.mjs q8 replay-with-captain weights/audiovae.safetensors
 
 ## Preview edits
 
+[The seven-second comparison](rewrite.mp4) plays the [Saturn](saturn.wav) and [Moon](moon.wav) takes at their original speed with a constant −2.48 dB gain. The animated covers, selection and typing illustrate the change of script. The pause between readings is an edit. The [screen recording](remix.mp4) shows elapsed generation time. [SRT](rewrite.srt) · [WebVTT](rewrite.vtt).
+
 [The eight-second comparison](ada-story.mp4) opens with the full 5.28-second Ada card and follows with the 2.72-second Caramel output. The edit uses constant gain of +4.4 dB for the reference and −4 dB for the second clip. The reference captions use a separate offline CTC alignment. Cast supplied the timing for the generated line. [SRT](ada-story.srt) · [WebVTT](ada-story.vtt).
 
 [The four-voice comparison](caramel-cast.mp4) plays the new line from Ada, Emil, Rue and Felix in order. Speech totals 11.68 seconds with unchanged speed and pitch. [SRT](caramel-cast.srt) · [WebVTT](caramel-cast.vtt).
 
-Both edits use H.264 and 48 kHz mono AAC. These are listening samples. See the [warm inference measurements](../bench/README.md) for speed.
+The MP4 edits use H.264 and 48 kHz mono AAC. These are listening samples. See the [warm inference measurements](../bench/README.md) for speed.
+
+## Rewrite a line in 16 seconds
+
+[Watch the edit](remix.mp4) · [SRT](remix.srt) · [WebVTT](remix.vtt)
+
+1. Listen to [saturn.take.wav](saturn.take.wav) in a WAV player. Open [Cast](index.html) and drop the same file into the studio. It restores the Captain, the Saturn line, word times, Natural tone, ten steps and seed 123. No weights are needed to inspect these.
+2. Select Compact INT8. Replace the text with `We are about to land on the moon.` Generate the new line. [Hear the result](moon.wav).
+3. Choose **WAV** for the new audio alone. To hand off the line for another revision, use **More options → Save editable WAV**. Confirm you have permission to include the original recording and reusable voice.
+
+We recorded the actual edit in a network-disabled Chrome tab with the local Compact model already warm. The two lines are successive Caramel-2 renders using the same synthetic Captain card. Playwright drove the controls as in the walkthrough below. The capture includes the full generation time. We synchronized the exported WAVs to playback and lowered each by 2.48 dB. The original 5.12-second recording stays inside the editable file. Only the two finished lines play in this video.
 
 ## A 21-second walkthrough
 

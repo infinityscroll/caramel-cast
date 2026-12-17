@@ -1,6 +1,17 @@
+import { offerEditable } from './editable';
+import { decodeTake, looksLikeTake, MAX_TAKE_BYTES } from '../take.ts';
+import type { Format } from '../weights.ts';
 import { Monitor } from './monitor';
 import { parseSheet, createSheet } from './pdf';
-import { decodeCard, MAX_CARD_BYTES, RATE, wav, type VoiceCard } from '../card.ts';
+import {
+	decodeCard,
+	encodeCard,
+	fileDigest,
+	MAX_CARD_BYTES,
+	RATE,
+	wav,
+	type VoiceCard,
+} from '../card.ts';
 import { subtitles, type WordMark } from '../marks.ts';
 import type { Tone } from '../tokenizer.ts';
 import type { Take } from '../engine';
@@ -36,6 +47,8 @@ import { abort, setupCompute, run, cancelled, withModel, ready, reset } from './
 import { openRecording, setupRecording } from './record';
 
 type Reading = Track & {
+	format: Format;
+	imported?: string;
 	name: string;
 	seed: number;
 	steps: Take['steps'];
@@ -76,7 +89,7 @@ let monitor: Monitor | undefined;
 let transferCounter = 0;
 let savedText = '';
 
-// A PDF only carries a voice and a line. Keep the user's take settings.
+// Protect drafts when restoring a take or opening a script sheet.
 async function mayReplace(text: string) {
 	if (!script.value.trim() || script.value === savedText || script.value === text) return true;
 	const modal = dialog('replace-modal');
@@ -230,7 +243,8 @@ function display(useOriginal: boolean) {
 	previewState();
 	id('format').textContent = original ? 'Save card' : 'WAV';
 	button('save').title = original ? 'Download the original voice card' : 'Download plain 48 kHz audio';
-	for (const k of ['save-vtt', 'save-srt', 'save-json', 'use-script']) button(k).disabled = original;
+	for (const k of ['save-vtt', 'save-srt', 'save-json', 'use-script', 'save-editable'])
+		button(k).disabled = original;
 	id('both').hidden = !current;
 	id('history').hidden = voice.takes.length < 2;
 	const takes = id('takes');
@@ -290,7 +304,15 @@ function insertPause(tag: string) {
 function settings() {
 	const modal = dialog('settings-modal');
 	input('seed').value = String(params.seed);
-	select('steps').value = String(params.steps);
+	// SDK files may use numeric samplers outside the three studio presets.
+	const options = select('steps');
+	options.querySelector('[data-imported]')?.remove();
+	if (!Array.from(options.options).some((option) => option.value === String(params.steps))) {
+		const option = new Option(String(params.steps) + ' steps', String(params.steps));
+		option.dataset.imported = '';
+		options.add(option);
+	}
+	options.value = String(params.steps);
 	input('direction').value = params.direction;
 	input('listen-live').checked = listenLive;
 	errorIn(modal);
@@ -349,6 +371,7 @@ async function render() {
 	monitor = listenLive ? new Monitor() : undefined;
 	const previous = original;
 	const text = script.value.trim();
+	const format = ready()!;
 	const request = { text, speaker: { latents: voice.card.latents }, tone: tone(), ...params };
 	const live = id('busy-preview');
 	id('preview').hidden = true;
@@ -378,7 +401,7 @@ async function render() {
 		);
 		const serial = ++voice.serial;
 		const source =
-			(ready() === 'q8' ? 'INT8' : 'BF16') +
+			(format === 'q8' ? 'INT8' : 'BF16') +
 			' · ' +
 			(take.steps === 'fast' ? 'Fast' : take.steps + ' steps') +
 			' · seed ' +
@@ -388,7 +411,8 @@ async function render() {
 			' ms first audio · ' +
 			((take.seconds * 1000) / take.totalMs).toFixed(2) +
 			'× real time';
-		voice.takes.unshift({
+		keepTake({
+			format,
 			name: 'Take ' + String(serial).padStart(2, '0'),
 			text,
 			audio: take.audio,
@@ -397,9 +421,6 @@ async function render() {
 			tone: request.tone,
 			source,
 		});
-		// Bound session memory. Keep the bundled reference take when present.
-		if (voice.takes.length > (voice.builtin ? 9 : 8)) voice.takes.splice(8, 1);
-		voice.selected = 0;
 		if (monitor) id('busy-text').textContent = 'Finishing live preview…';
 		const heard = await monitor?.finish();
 		display(false);
@@ -444,6 +465,53 @@ function exportSub(format: 'json' | 'vtt' | 'srt') {
 		name,
 		text,
 		format === 'json' ? 'application/json' : format === 'srt' ? 'application/x-subrip' : 'text/vtt',
+	);
+}
+
+function keepTake(item: Reading) {
+	voice.takes.unshift(item);
+	// Keep the demonstration take in addition to the last eight readings.
+	if (voice.takes.length > (voice.builtin ? 9 : 8)) voice.takes.splice(8, 1);
+	voice.selected = 0;
+}
+
+function restoreScript(item: Reading) {
+	savedText = item.text;
+	params = { seed: item.seed, steps: item.steps, direction: item.direction };
+	select('tone').value = item.tone;
+	toneChanged();
+	changeScript(item.text);
+	script.focus();
+}
+
+async function openEditable(bytes: Uint8Array<ArrayBuffer>) {
+	const { card, ...saved } = await decodeTake(bytes.buffer);
+	const original = await encodeCard(card);
+	if (working || document.querySelector('dialog[open]') || !(await mayReplace(saved.text))) return;
+	await addCard(original);
+	const imported = fileDigest(bytes);
+	const index = voice.takes.findIndex((t) => t.imported === imported);
+	if (index < 0) {
+		const label = saved.format === 'q8' ? 'INT8' : 'BF16';
+		const sampler = saved.steps === 'fast' ? 'Fast' : saved.steps + ' steps';
+		keepTake({
+			...saved,
+			imported,
+			name: 'Imported ' + String(++voice.serial).padStart(2, '0'),
+			source: label + ' · ' + sampler + ' · seed ' + saved.seed,
+		});
+	} else voice.selected = index;
+	const item = reading()!;
+	restoreScript(item);
+	display(false);
+	const different = ready() && ready() !== item.format;
+	notice(
+		'Opened ' +
+			card.name +
+			' · ' +
+			item.source +
+			'. ' +
+			(different ? 'A different model is loaded.' : 'Edit the script to try a new line.'),
 	);
 }
 
@@ -499,14 +567,23 @@ async function importFile(file: File, dropped = false) {
 			return;
 		}
 		const cast = file.name.toLowerCase().endsWith('.cast.wav');
-		if (file.size > MAX_CARD_BYTES) {
+		const editable = file.name.toLowerCase().endsWith('.take.wav');
+		// Bound allocation even on renamed files. Inspect the WAV signature
+		// before using MAX_CARD_BYTES because an editable WAV can be larger.
+		const bytes = file.size <= MAX_TAKE_BYTES ? new Uint8Array(await file.arrayBuffer()) : null;
+		if (editable && !bytes)
+			throw new Error('This editable WAV is too large. Use an original file saved by Cast.');
+		if (bytes && (editable || looksLikeTake(bytes.buffer))) {
+			await openEditable(bytes);
+			return;
+		}
+		if (!bytes || file.size > MAX_CARD_BYTES) {
 			if (dropped && !cast) {
 				openRecording(file);
 				return;
 			}
 			throw new Error('A voice card is at most 1.6 MB. To use a recording, choose New voice.');
 		}
-		const bytes = new Uint8Array(await file.arrayBuffer());
 		if (!cast && dropped && !(bytes.length > 44 && bytes[0] === 82 && bytes[8] === 87)) {
 			openRecording(file);
 			return;
@@ -569,12 +646,12 @@ function setupControls() {
 	button('use-script').onclick = async () => {
 		const item = reading();
 		if (!item || !(await mayReplace(item.text))) return;
-		savedText = item.text;
-		params = { seed: item.seed, steps: item.steps, direction: item.direction };
-		select('tone').value = item.tone;
-		toneChanged();
-		changeScript(item.text);
-		script.focus();
+		restoreScript(item);
+	};
+	button('save-editable').onclick = () => {
+		const item = reading();
+		if (!item || original) return;
+		offerEditable({ ...item, card: voice.card });
 	};
 	button('script-pdf').onclick = () => {
 		id('sheet-name').textContent = voice.card.name;
@@ -653,6 +730,7 @@ async function start() {
 				{
 					audio,
 					name: 'Example take',
+					format: 'q8',
 					marks: m.marks,
 					text: m.text,
 					steps: m.steps,

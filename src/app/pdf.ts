@@ -1,4 +1,4 @@
-import { cardId } from '../card.ts';
+import { fileDigest } from '../card.ts';
 import type { ScriptSheet, SavedScript } from '../sheet';
 import { id } from './ui';
 
@@ -42,7 +42,7 @@ export async function parseSheet(file: File, voices: { bytes: Uint8Array<ArrayBu
 		file: new Uint8Array(await file.arrayBuffer()),
 	});
 	if ('bytes' in result) return { ...result, relinked: false };
-	const local = voices.find((v) => cardId(v.bytes) === result.id);
+	const local = voices.find((v) => fileDigest(v.bytes) === result.id);
 	if (!local)
 		throw new Error(
 			'The editor removed the voice. Import the original .cast.wav or unedited PDF, then open this copy again.',

@@ -18,15 +18,15 @@ export type VoiceCard = {
 	origin: 'design' | 'recording';
 };
 
-function put(view: DataView, offset: number, ascii: string) {
+export function put(view: DataView, offset: number, ascii: string) {
 	for (let i = 0; i < ascii.length; i++) view.setUint8(offset + i, ascii.charCodeAt(i));
 }
 
-function tag(view: DataView, offset: number) {
+export function tag(view: DataView, offset: number) {
 	return String.fromCharCode(...new Uint8Array(view.buffer, offset, 4));
 }
 
-function pcm16(samples: Float32Array, extra = 0): Uint8Array<ArrayBuffer> {
+export function pcm16(samples: Float32Array, extra = 0): Uint8Array<ArrayBuffer> {
 	const bytes = new Uint8Array(WAVE_HEADER + 2 * samples.length + extra);
 	const v = new DataView(bytes.buffer);
 	put(v, 0, 'RIFF');
@@ -78,9 +78,9 @@ export function checkPatches(latents: Float32Array) {
 	return patches;
 }
 
-// Compare only cards already validated by decodeCard. C2V1 ends in the
-// SHA-256 digest of every preceding byte, including audio and speaker data.
-export function cardId(bytes: Uint8Array) {
+// After decodeCard or decodeTake verifies a file, its final 32 bytes are
+// the SHA-256 digest of all preceding bytes. Never use this for validation.
+export function fileDigest(bytes: Uint8Array) {
 	return Array.from(bytes.subarray(-HASH_SIZE), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -111,18 +111,12 @@ export async function encodeCard(card: VoiceCard): Promise<Uint8Array<ArrayBuffe
 	return bytes;
 }
 
-/** Accept only the bounded, canonical v1 layout. Never evaluate embedded code. */
-export async function decodeCard(buffer: ArrayBuffer): Promise<VoiceCard> {
-	const size = buffer.byteLength;
-	const v = new DataView(buffer);
-	const invalid = () =>
-		new Error(
-			'This is not a Caramel voice card. Choose the original .cast.wav file, without re-encoding it.',
-		);
-	if (size > MAX_CARD_BYTES || size < WAVE_HEADER + 8 + CARD_HEADER + HASH_SIZE) throw invalid();
+// Both voice cards and editable takes have a canonical mono PCM prefix.
+export function pcmLength(v: DataView) {
+	if (v.byteLength < WAVE_HEADER) return -1;
 	if (
 		tag(v, 0) !== 'RIFF' ||
-		v.getUint32(4, true) !== size - 8 ||
+		v.getUint32(4, true) !== v.byteLength - 8 ||
 		tag(v, 8) !== 'WAVE' ||
 		tag(v, 12) !== 'fmt ' ||
 		v.getUint32(16, true) !== 16 ||
@@ -134,8 +128,21 @@ export async function decodeCard(buffer: ArrayBuffer): Promise<VoiceCard> {
 		v.getUint16(34, true) !== 16 ||
 		tag(v, 36) !== 'data'
 	)
-		throw invalid();
-	const length = v.getUint32(40, true);
+		return -1;
+	return v.getUint32(40, true);
+}
+
+/** Accept only the bounded, canonical v1 layout. Never evaluate embedded code. */
+export async function decodeCard(buffer: ArrayBuffer): Promise<VoiceCard> {
+	const size = buffer.byteLength;
+	const v = new DataView(buffer);
+	const invalid = () =>
+		new Error(
+			'This is not a Caramel voice card. Choose the original .cast.wav file, without re-encoding it.',
+		);
+	if (size > MAX_CARD_BYTES || size < WAVE_HEADER + 8 + CARD_HEADER + HASH_SIZE) throw invalid();
+	const length = pcmLength(v);
+	if (length < 0) throw invalid();
 	const c = WAVE_HEADER + length;
 	if (
 		c + 24 + HASH_SIZE > size ||

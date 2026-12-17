@@ -45,13 +45,15 @@ The studio checks for a usable WebGPU adapter before offering a download or reco
 | Playwright Firefox 162 | Playback, audio export, script-sheet exchange, layout and storage. The test process exposed no usable GPU adapter. |
 | Chrome for Testing 160 | Offline studio smoke test and storage checks |
 
+Chrome, WebKit and Firefox each opened two editable WAV files through the file picker at a 390 px viewport width. They played both readings offline and re-exported both the plain PCM and full editable files byte for byte. No model was loaded for this check.
+
 Browser tests used desktop engines. Viewport checks cover 320–1,440 CSS pixels. These results do not establish native Safari, iPhone or Android support. For large downloads, prefer a regular profile with free disk space. A private Chrome context reached its storage quota in one full-model test. The file picker skips persistent storage.
 
 The cache test serves synthetic bytes locally. It exercises interrupted and resumed downloads, corrupted checksums, ignored ranges, opening another page with downloads disabled, and clearing storage. Use CAST_BROWSER=webkit or CAST_BROWSER=firefox for those Playwright engines. In a separate fresh Chrome profile we used the normal download buttons in the local HTML. The file hosts returned 1.51 GB of Compact weights and HTTP 206 for the 193,740,300-byte encoder tail. We created a card from a synthetic recording, disabled networking, reloaded the page and loaded the verified Compact cache. The resulting Captain take matched [saturn.wav](saturn.wav) byte for byte.
 
 ## Browser API
 
-[Build and install the typed package](sdk.md) with `npm run sdk`. Run `npm run test:sdk` to pack a clean copy, install it offline and check both documented examples with NodeNext and bundler resolution. The ES module has no external runtime package dependencies. For a microphone or uploaded clip, `createCard(clip, { name, permission: true })` handles Web Audio decoding, feature extraction and the padded preview after you obtain permission. It does not load the speech model.
+[Build and install the typed package](sdk.md) with `npm run sdk`. Run `npm run test:sdk` to pack a clean copy, install it offline and check all three documented examples with NodeNext and bundler resolution. The ES module has no external runtime package dependencies. For a microphone or uploaded clip, `createCard(clip, { name, permission: true })` handles Web Audio decoding, feature extraction and the padded preview after you obtain permission. It does not load the speech model.
 
 After `npm run build`, serve `dist/cast.js` over HTTPS or localhost. Include `dist/credits.txt` when redistributing. This is a browser ES module. Run the following after the user requests the download. Pass the selected `.cast.wav` as a browser File. The viewer can connect the returned Blob to an audio element.
 

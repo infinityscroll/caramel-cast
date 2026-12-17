@@ -34,7 +34,7 @@ cmake -DDIR=weights -P fetch.cmake
 
 Play **line.wav**. For your own voice, replace `ada.cast.wav` with `river.cast.wav`. Choose a fresh output name for each take. Run `@CLI@ --help` to see tones, stock voices and streaming options.
 
-Editing or transcoding a card can remove its embedded voice data. A checksum verifies file integrity and cannot establish consent.
+The same commands accept an editable `.take.wav` from the studio. The CLI reads the original voice card from the file and uses the new text and settings you supply. To share audio alone, send the resulting `line.wav`. Editing or transcoding a card can remove its embedded voice data. A checksum detects accidental changes and cannot establish consent.
 
 ## Credits
 

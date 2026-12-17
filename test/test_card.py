@@ -1,5 +1,6 @@
 """Run with PYTHONPATH=python python -m unittest discover -s test."""
 
+import tempfile
 import unittest
 import wave
 from hashlib import sha256
@@ -32,6 +33,34 @@ class CardTests(unittest.TestCase):
         self.assertEqual(other.to_bytes(), self.raw)
         self.assertEqual(other.name, self.card.name)
         np.testing.assert_allclose(other.latents, self.latents, rtol=0.004)
+
+    def test_editable_voice(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        source = docs / "saturn.take.wav"
+        card = VoiceCard.read(source)
+        self.assertEqual(card.name, "Captain")
+        self.assertEqual(card.to_bytes(), (docs / "captain.cast.wav").read_bytes())
+        with wave.open(str(source)) as outer, wave.open(str(docs / "saturn.wav")) as plain:
+            self.assertEqual(outer.getparams(), plain.getparams())
+            self.assertEqual(
+                outer.readframes(outer.getnframes()), plain.readframes(plain.getnframes())
+            )
+        data = source.read_bytes()
+        with self.assertRaises(ValueError):
+            VoiceCard.from_bytes(data)  # The strict reader still expects a C2V1 card.
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "damaged.wav"
+            pos = 44 + int.from_bytes(data[40:44], "little")
+            for i in (4, 40, pos, pos + 4, pos + 8, pos + 12, pos + 16, len(data) - 33):
+                broken = bytearray(data)
+                broken[i] ^= 1
+                broken[-32:] = sha256(broken[:-32]).digest()
+                path.write_bytes(broken)
+                with self.assertRaises(ValueError):
+                    VoiceCard.read(path)
+            path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+            with self.assertRaises(ValueError):
+                VoiceCard.read(path)
 
     def test_bundled_references(self):
         samples = Path(__file__).resolve().parents[1] / "public" / "voices"

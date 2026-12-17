@@ -28,7 +28,7 @@ static constexpr const char *usage =
     "  --name NAME            Display name for the new voice card\n"
     "  --permission           Confirm permission to reuse this voice (required with --create)\n"
     "  --encoder FILE         AudioVAE for creation (default weights/audiovae.safetensors)\n"
-    "  --card FILE            Read a Caramel Cast .cast.wav voice card\n"
+    "  --card FILE            Use the voice in a .cast.wav or .take.wav file\n"
     "  --inspect FILE         Check a voice card without loading the model\n"
     "  --voices FILE          Use a separate voices.safetensors file\n"
     "  --tone NAME            normal, thinking, happy, excited, serious or shout\n"

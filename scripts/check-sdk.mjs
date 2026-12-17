@@ -30,7 +30,7 @@ try {
 	const root = join(dir, 'node_modules', name);
 	const doc = await read(join(root, 'README.md'));
 	const examples = [...doc.matchAll(/```ts\n([\s\S]*?)```/g)].map((match) => match[1]);
-	assert.equal(examples.length, 2);
+	assert.equal(examples.length, 3);
 	const files = examples.map((_, i) => join(dir, 'consumer' + i + '.mts'));
 	for (const [i, text] of examples.entries()) await writeFile(files[i], text);
 	for (const module of [ts.ModuleKind.NodeNext, ts.ModuleKind.ESNext]) {
@@ -59,6 +59,11 @@ try {
 	const card = await sdk.decodeCard(Uint8Array.from(bytes).buffer);
 	assert.equal(card.name, 'Captain');
 	assert.deepEqual(Buffer.from(await sdk.encodeCard(card)), bytes);
+	const editable = await readFile('docs/saturn.take.wav');
+	const take = await sdk.decodeTake(Uint8Array.from(editable).buffer);
+	assert.deepEqual(Buffer.from(sdk.wav(take.audio)), await readFile('docs/saturn.wav'));
+	assert.deepEqual(Buffer.from(await sdk.encodeCard(take.card)), bytes);
+	assert.deepEqual(Buffer.from(await sdk.encodeTake(take, { permission: true })), editable);
 	const clip = new Blob([bytes], { type: 'audio/wav' });
 	const options = { name: 'Captain', permission: true };
 	await assert.rejects(sdk.createCard(clip, { ...options, permission: false }), /permission/);
@@ -70,7 +75,9 @@ try {
 	assert.throws(() => sdk.validateRecording(new Float32Array(32000)), /quiet/);
 	await read(join(root, 'credits.txt'));
 	assert.deepEqual(await readFile(join(root, 'cast.js')), await readFile('dist/cast.js'));
-	console.log('SDK passed. Installed offline, typed both examples and round-tripped Captain.');
+	console.log(
+		'SDK passed. Installed offline, typed all three examples and round-tripped the Captain card and Saturn take.',
+	);
 } finally {
 	await rm(dir, { recursive: true, force: true });
 }

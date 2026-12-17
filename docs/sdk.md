@@ -44,6 +44,35 @@ export async function saveVoice(clip: File, name: string, permission: boolean) {
 
 Call `createCard` in a browser window with Web Audio. It accepts 2–12 seconds from one speaker. It mixes the clip to mono at 16 kHz, encodes its features and pads the 48 kHz preview to a 160 ms boundary. Card creation needs only the AudioVAE encoder, about 194 MB. Pass the resulting card directly as `speaker` or save its bytes with the suffix `.cast.wav`. Re-encoding in a media editor can remove the features.
 
+## Rewrite an editable WAV
+
+A `.take.wav` plays the finished line. It also includes the original voice card, script, estimated word times and render settings. Call `decodeTake` to inspect them without loading a model. Only load weights after the user approves the model choice and any download. Use a plain `wav(take.audio)` export to leave the reusable voice and script out.
+
+```ts
+import { Cast, decodeTake, encodeTake } from 'caramel-cast';
+
+// Call on a user action with a trusted file and permission to reuse and share its voice.
+export async function rewrite(file: File, text: string, permission: boolean) {
+  if (!permission) throw new Error('Ask the speaker first.');
+  const saved = await decodeTake(await file.arrayBuffer());
+  const { card, format, tone, direction, steps, seed } = saved;
+  const engine = await Cast.load({ format });
+  try {
+    const { audio, marks } = await engine.render({
+      text, speaker: card, tone, direction, steps, seed,
+    });
+    const bytes = await encodeTake({
+      card, format, text, tone, direction, steps, seed, audio, marks,
+    }, { permission });
+    return new Blob([bytes], { type: 'audio/wav' });
+  } finally {
+    engine.destroy();
+  }
+}
+```
+
+`encodeTake` writes a single reading and a complete voice card. It omits other takes and drafts. Pass the exact text and settings used to create the audio. Word times describe the supplied text and can differ from what the speaker said. A checksum catches accidental changes. It cannot authenticate a speaker or verify the script.
+
 ## Work offline
 
 For a local-only session, pass the five pinned Caramel model files as `files: File[]` in `Cast.load`, and the separate AudioVAE file as `encoder: File` in `createCard`. Preparing a new card and speaking it uses no network with those selections. The files must remain available while the model is active.

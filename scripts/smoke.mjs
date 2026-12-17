@@ -7,7 +7,8 @@ import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { decodeCard } from '../src/card.ts';
+import { decodeCard, wav, encodeCard } from '../src/card.ts';
+import { decodeTake, encodeTake } from '../src/take.ts';
 import { readSheet } from '../src/sheet.ts';
 
 const file = (path) => fileURLToPath(new URL('../' + path, import.meta.url));
@@ -66,6 +67,15 @@ async function download(id) {
 async function menu(id) {
 	await click('more');
 	return download(id);
+}
+async function exportEditable() {
+	await click('more');
+	await click('save-editable');
+	await view('editable-modal');
+	assert.ok(await byId('export-editable').isDisabled());
+	assert.equal(await byId('editable-rights').isChecked(), false);
+	await byId('editable-rights').check();
+	return download('export-editable');
 }
 async function loaded() {
 	await byId('loading').waitFor({ state: 'detached' });
@@ -277,6 +287,9 @@ try {
 		}
 		const speech = await download('save');
 		assert.ok(speech.length > 48000);
+		const portable = await decodeTake((await exportEditable()).buffer);
+		assert.deepEqual(wav(portable.audio), speech);
+		assert.equal(portable.text, await byId('script').inputValue());
 		const profile = await menu('cache-export');
 		const n = Number(new DataView(profile.buffer).getBigUint64(0, true));
 		const header = JSON.parse(new TextDecoder().decode(profile.subarray(8, 8 + n)));
@@ -304,6 +317,72 @@ try {
 		);
 		console.log('WGSL, standard, profile export, cancellation, fast, take history and unload passed.');
 	}
+	// A fresh tab can edit, play and export a take without a GPU or loaded weights.
+	await page.reload();
+	await loaded();
+	const fixture = new Uint8Array(await readFile(file('docs/saturn.take.wav')));
+	const captain = await decodeTake(fixture.buffer);
+	const playFile = async (bytes) =>
+		byId('card-file').setInputFiles({
+			name: 'renamed.wav',
+			mimeType: 'audio/wav',
+			buffer: Buffer.from(bytes),
+		});
+	await byId('script').fill('Keep this draft.');
+	await playFile(fixture);
+	await view('replace-modal');
+	await click('keep-draft');
+	assert.equal(await byId('script').inputValue(), 'Keep this draft.');
+	assert.equal(await byId('voice-name').textContent(), 'Ada');
+	await playFile(fixture);
+	await view('replace-modal');
+	await click('replace-draft');
+	await waitVoice('Captain');
+	assert.equal(await byId('script').inputValue(), captain.text);
+	assert.equal(await byId('kind').textContent(), 'Imported 01');
+	assert.deepEqual(await download('save'), wav(captain.audio));
+	assert.deepEqual(await menu('save-card'), await encodeCard(captain.card));
+	assert.deepEqual(JSON.parse(new TextDecoder().decode(await menu('save-json'))), captain.marks);
+	await byId('script').fill('Do not include this private draft.');
+	await byId('tone').selectOption('serious');
+	await click('more');
+	await click('save-editable');
+	await view('editable-modal');
+	assert.equal(await byId('editable-text').textContent(), captain.text);
+	await byId('editable-rights').check();
+	for (const width of [320, 390, 860, 1280]) await size(width, 740);
+	await page.keyboard.press('Escape');
+	assert.deepEqual(await exportEditable(), fixture);
+	const different = await encodeTake(
+		{ ...captain, tone: 'excited', direction: 'Slowly', steps: 7, seed: 42 },
+		{ permission: true },
+	);
+	await playFile(different);
+	await view('replace-modal');
+	await click('replace-draft');
+	await page.waitForFunction(() => document.getElementById('kind').textContent === 'Imported 02');
+	assert.equal(await byId('tone-label').textContent(), 'Custom');
+	await click('settings');
+	for (const [id, value] of [
+		['direction', 'Slowly'],
+		['steps', '7'],
+		['seed', '42'],
+	])
+		assert.equal(await byId(id).inputValue(), value);
+	await click('apply-settings');
+	const changed = fixture.slice();
+	changed[851] ^= 2;
+	await playFile(changed);
+	await page.waitForFunction(() =>
+		document.getElementById('notice-text').textContent.includes('changed after export'),
+	);
+	assert.equal(await byId('kind').textContent(), 'Imported 02');
+	await playFile(fixture);
+	await page.waitForFunction(() => document.getElementById('kind').textContent === 'Imported 01');
+	assert.equal(await page.locator('#takes button').count(), 2);
+	assert.equal(await byId('tone-label').textContent(), 'Natural');
+	assert.equal(await byId('model-state').textContent(), 'Load model');
+	console.log('Editable WAV, settings, permission reset, draft protection and plain export passed.');
 	const limited = await context.newPage();
 	await limited.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
 	await limited.goto(page.url());

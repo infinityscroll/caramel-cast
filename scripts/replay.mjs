@@ -81,6 +81,48 @@ try {
 			{ flag: 'wx' },
 		);
 	}
+	// The same WAV the listener hears is the input for two more renders.
+	// Verify the original line, then reuse the embedded speaker for new words.
+	await page.setInputFiles('#card', file('docs/saturn.take.wav'));
+	for (const [name, replacement] of [
+		['saturn', null],
+		['moon', 'We are about to land on the moon.'],
+	]) {
+		const result = await page.evaluate(async (replacement) => {
+			const file = document.querySelector('#card').files[0];
+			const saved = await lib.decodeTake(await file.arrayBuffer());
+			const { card, format, tone, direction, seed, steps } = saved;
+			const text = replacement ?? saved.text;
+			const { audio, marks, seconds } = await engine.render({
+				speaker: card,
+				text,
+				tone,
+				direction,
+				seed,
+				steps,
+			});
+			const encoded = await lib.encodeTake(
+				{ card, format, text, tone, direction, seed, steps, audio, marks },
+				{ permission: true },
+			);
+			const reopened = await lib.decodeTake(encoded.buffer);
+			return {
+				audio: lib.wav(reopened.audio).toBase64(),
+				editable: encoded.toBase64(),
+				seconds,
+				words: reopened.marks.map((m) => m.word).join(' '),
+				text,
+			};
+		}, replacement);
+		assert.equal(result.text, result.words);
+		const bytes = Buffer.from(result.audio, 'base64');
+		const match = hash(bytes) === hash(await readFile(file('docs/' + name + '.wav')));
+		if (match) exact++;
+		console.log(name, result.seconds, hash(bytes), match ? 'matches' : 'differs');
+		await writeFile(resolve(output, name + '.take.wav'), Buffer.from(result.editable, 'base64'), {
+			flag: 'wx',
+		});
+	}
 	// Optionally test recording-to-speech with the public SDK. Strip all features
 	// from the synthetic Captain card before giving its plain audio to createCard.
 	if (encoder) {
@@ -130,8 +172,8 @@ try {
 	}
 	await page.evaluate(() => engine.destroy());
 	assert.deepEqual(requests, []);
-	console.log(exact + ' / 4 WAVs byte-identical. No network requests.');
-	if (process.env.CAST_EXACT === '1') assert.equal(exact, 4);
+	console.log(exact + ' / 6 plain WAVs byte-identical. No network requests.');
+	if (process.env.CAST_EXACT === '1') assert.equal(exact, 6);
 } finally {
 	await browser.close();
 }

@@ -40,7 +40,11 @@
 						<p>Play a voice, then give it a new line. Each card is a reusable WAV file.</p>
 					</div>
 					<div class="actions">
-						<button id="import" title="Open a voice card or a Cast script PDF" class="btn light">
+						<button
+							id="import"
+							title="Open a voice card, editable WAV or Cast script PDF"
+							class="btn light"
+						>
 							<i data-icon="up"></i>Import card
 						</button>
 						<button id="new" class="btn dark"><i data-icon="plus"></i>New voice</button>
@@ -191,6 +195,7 @@
 								<i data-icon="more"></i>
 							</button>
 							<div class="popover" id="exports" popover="auto">
+								<button id="save-editable"><i data-icon="down"></i>Save editable WAV</button>
 								<button id="use-script"><i data-icon="replay"></i>Use this script</button>
 								<hr />
 								<button id="save-srt"><i data-icon="captions"></i>Subtitles <span>.srt</span></button>
@@ -219,7 +224,7 @@
 				><button id="dismiss" aria-label="Dismiss notification"><i data-icon="x"></i></button>
 			</div>
 		</main>
-		<div id="drop" hidden>Drop a card, a Cast script PDF or a short recording</div>
+		<div id="drop" hidden>Drop a voice card, editable WAV, Cast PDF or short recording</div>
 		<dialog id="guide" aria-labelledby="guide-heading">
 			<div class="row">
 				<h2 id="guide-heading">How it works</h2>
@@ -246,6 +251,18 @@
 					Share it only with permission.
 				</li>
 			</ol>
+			<details>
+				<summary>Reopen a finished take</summary>
+				<p>
+					In New line, select the take you want. Choose More options → Save editable WAV. The .take.wav
+					plays the finished line in a normal audio player. Drop it here to recover the voice, text,
+					timing and take settings. You can listen and edit before loading a model.
+				</p>
+				<p>
+					Anyone with that file can recover the original recording and use the voice. Choose the regular
+					WAV button for audio alone.
+				</p>
+			</details>
 			<details>
 				<summary>Send a voice with an editable PDF</summary>
 				<p>
@@ -420,13 +437,39 @@
 				<button class="close" aria-label="Cancel"><i data-icon="x"></i></button>
 			</div>
 			<p>
-				A different script will replace your edits in the text box. Your existing audio takes will stay
-				in the library.
+				Opening this script will replace the unsaved text. Choose Keep draft to copy your edits first.
 			</p>
 			<div class="row">
 				<button class="btn light" id="keep-draft" autofocus>Keep draft</button>
 				<button class="btn dark" id="replace-draft">Replace text</button>
 			</div>
+		</dialog>
+		<dialog id="editable-modal" aria-labelledby="editable-heading">
+			<div class="row">
+				<h2 id="editable-heading">Save an editable WAV</h2>
+				<button class="close" aria-label="Close export"><i data-icon="x"></i></button>
+			</div>
+			<p>
+				The file plays this take. Open it in Cast to edit the line, recover the voice and reuse the
+				timing and settings.
+			</p>
+			<div id="editable-preview">
+				<strong id="editable-name"></strong>
+				<div id="editable-text"></div>
+				<small id="editable-direction"></small>
+			</div>
+			<p>
+				Anyone with this file can hear the original recording and generate new speech. For audio alone,
+				use the regular WAV button.
+			</p>
+			<label class="consent"
+				><input type="checkbox" id="editable-rights" />I have permission to include the reusable voice
+				and original clip.</label
+			>
+			<button id="export-editable" class="btn dark full" disabled>
+				<i data-icon="down"></i>Save editable WAV
+			</button>
+			<p role="alert" class="error" hidden></p>
 		</dialog>
 		<dialog id="share-modal" aria-labelledby="share-heading">
 			<div class="row">
@@ -455,7 +498,7 @@
 			__SHEET__
 		</script>
 		<script>
-			__APP__
+			__APP__;
 		</script>
 	</body>
 </html>

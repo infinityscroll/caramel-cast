@@ -46,10 +46,14 @@ inline void validate_latents(const Float &data) {
     }
     require(energy >= 1.e-6, "Empty voice data");
 }
-inline VoiceCard parse_card(const std::vector<uint8_t> &b) {
+constexpr size_t max_take_bytes = 44 + 2 * 40 * sample_rate + 20 + 65536 + 1600000 + 32;
+
+// Accept one editable take as a container for a voice. Never interpret its
+// script, settings or audio as instructions and never recurse into a take.
+inline VoiceCard parse_card(const std::vector<uint8_t> &b, bool allow_take = false) {
     const size_t n = b.size();
-    const char *bad = "Expected an original Caramel .cast.wav file";
-    require(n >= 100 && n <= 1600000, bad);
+    const char *bad = "Expected an original Caramel .cast.wav or .take.wav file";
+    require(n >= 100 && n <= (allow_take ? max_take_bytes : 1600000), bad);
     auto word = [&](size_t i) -> uint32_t { return b[i] | (uint32_t(b[i + 1]) << 8); };
     auto dword = [&](size_t i) { return word(i) | (word(i + 2) << 16); };
     auto tag = [&](size_t i, const char *name) { return !std::memcmp(b.data() + i, name, 4); };
@@ -60,6 +64,20 @@ inline VoiceCard parse_card(const std::vector<uint8_t> &b) {
     const size_t length = dword(40);
     require(length <= n - 100, bad);
     const size_t c = 44 + length;
+    if (allow_take && tag(c, "tAKE")) {
+        const size_t script = dword(c + 12), size = dword(c + 16);
+        const size_t card = c + 20 + script + script % 2;
+        require(tag(c + 8, "C2T1") && dword(c + 4) == n - c - 8 && length > 0 &&
+                    length <= 2 * 40 * sample_rate && length % (2 * samples_per_patch) == 0 &&
+                    script > 0 && script <= 65536 && size >= 100 && size <= 1600000 &&
+                    card + size + 32 == n && (!(script % 2) || !b[card - 1]),
+                "Invalid editable WAV");
+        const auto digest = sha256(b.data(), n - 32);
+        require(std::equal(digest.begin(), digest.end(), b.end() - 32),
+                "Editable WAV checksum mismatch");
+        return parse_card(std::vector<uint8_t>(b.begin() + card, b.end() - 32));
+    }
+    require(n <= 1600000, bad);
     require(tag(c, "cAST") && dword(c + 4) == n - c - 8 && tag(c + 8, "C2V1"), bad);
     const size_t count = word(c + 12), name_size = word(c + 14), origin = dword(c + 16);
     const size_t start = c + 24 + name_size + name_size % 2;

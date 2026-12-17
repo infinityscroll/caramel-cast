@@ -1633,3 +1633,27 @@ progress::-moz-progress-bar {
 .preview:has(#stale:not([hidden])) #words {
 	min-height: 24px;
 }
+
+#editable-preview {
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--shade);
+	max-height: 24dvh;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	font-size: 15px;
+	line-height: 1.45;
+}
+#editable-preview strong,
+#editable-preview small {
+	font-size: 13px;
+	color: var(--muted);
+}
+#editable-text {
+	margin: 4px 0;
+	white-space: pre-wrap;
+}
+#editable-modal .btn {
+	margin-top: 18px;
+}

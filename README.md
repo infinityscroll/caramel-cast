@@ -1,27 +1,29 @@
 # Caramel Cast
 
-**A WAV you can play. A voice you can write for.**
+**A WAV you can rewrite.**
 
-Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recording, then write a line the speaker never said. Cast puts a playable reference and reusable speaker features in **one ordinary WAV**. Play it in an audio player. Open it in Cast to generate new speech on your own device.
+Play [saturn.take.wav](docs/saturn.take.wav) and the Captain points out the rings of Saturn. Drop that same 831 kB file into Cast and you get the **voice, script, word timing and generation settings** back. Change the destination to [the Moon](docs/moon.wav). [Cloudy’s Caramel-2](https://github.com/naklecha/caramel-2) speaks the new line locally.
 
-[**Hear the eight-second comparison**](docs/ada-story.mp4) · [Original WAV](public/voices/ada.cast.wav) · [New line](public/demos/ada.wav) · [Four voices with sound](docs/caramel-cast.mp4)
+[**Hear both lines in seven seconds**](docs/rewrite.mp4) · [Watch the actual edit](docs/remix.mp4) · [Try the editable WAV](docs/saturn.take.wav) · [Read the format](docs/card-format.md#editable-takes)
 
-[![Four synthetic voice cards reading the same line. Open for the video with audio.](docs/caramel-cast.gif)](docs/caramel-cast.mp4)
+[![The Captain changes destination from Saturn to the Moon. Open for the comparison with sound.](docs/rewrite.gif)](docs/rewrite.mp4)
 
-> “It was almost dark when we made it back to the house. The lights were still on upstairs.”
->
-> **Caramel continues** “Then I heard my own voice coming from the other side of the door.”
-
-[Watch the 21-second offline walkthrough](docs/studio.mp4) · [Try the Captain card](docs/captain.cast.wav) · [Hear the result](docs/saturn.wav)
+Use 2–12 seconds of speech you have permission to use. Cast turns the clip into a playable voice card. The same card works in a browser, in Python on Apple silicon and on a CPU. All demos use synthetic recordings.
 
 ## Try it in one file
 
-1. Download the repo as a ZIP, extract it and open [`docs/index.html`](docs/index.html) in desktop Chrome. **Play both** switches from the original to the new line. The four synthetic comparisons work offline immediately.
-2. Write a short English sentence and choose **Generate speech**. A WebGPU-capable browser runs inference locally. Choose Compact INT8 (1.51 GB) or Original BF16 (2.39 GB). Cast verifies and caches downloads from Hugging Face. You can also select the five [pinned files](models.json) from disk.
-3. Choose **New voice**. Record or select 2–12 seconds of clear speech from one person who gave permission. The first card uses a separate 194 MB encoder download. No transcript, account, fine-tuning or audio upload is needed.
-4. **Save card** keeps the reference and voice features. Drop that `.cast.wav` into Cast on another machine. To share only a finished line, select the generated take and choose **WAV**.
+1. Download the repo as a ZIP, extract it and open [`docs/index.html`](docs/index.html) in desktop Chrome. Press **Play both** to hear an original and a new line. All four comparisons work offline immediately.
+2. Choose **Import card** and open [`docs/saturn.take.wav`](docs/saturn.take.wav). Click a word to hear that part of the line. Playing, editing and exporting work before loading weights.
+3. Write a short English line and choose **Generate speech**. WebGPU runs inference locally. Choose Compact INT8 (1.51 GB) or Original BF16 (2.39 GB). Cast verifies and caches downloads from Hugging Face. You can also select the five [pinned files](models.json) from disk.
+4. To make your own card, choose **New voice**. Record or select clear speech from one person who gave permission. The first card uses a separate 194 MB encoder download. No transcript, account, fine-tuning or audio upload is needed.
 
-**A card is reusable voice data.** Anyone with the card or its script PDF can recover the original clip and use the voice. Get permission for synthesis and sharing. Keep sensitive cards private. A checksum detects corruption, and cannot establish consent. The app has no telemetry. Reloading the page discards your unsaved work. Only the model files persist in the browser cache.
+| You want to share | Choose | What the recipient gets |
+| --- | --- | --- |
+| Only the finished audio | **WAV** | [48 kHz mono PCM](docs/saturn.wav) |
+| A voice for future lines | **Save card** | [Recording and speaker features](docs/captain.cast.wav) |
+| A finished line they can revise | **More options → Save editable WAV** | [Audio, full card, script, settings and times](docs/saturn.take.wav) |
+
+**Anyone with a voice card, editable WAV or script PDF can recover the original recording and reuse the voice.** Get permission for synthesis and sharing. Keep sensitive files private. Plain audio can itself serve as a reference. The app has no telemetry. Reloading discards unsaved work. Only downloaded model files persist in the browser cache.
 
 ## From the booth to the edit
 
@@ -30,6 +32,8 @@ Give [Cloudy's Caramel-2](https://github.com/naklecha/caramel-2) a short recordi
 - **Cut to speech.** Click a word to seek. Export SRT, karaoke WebVTT or word times as JSON. [Four attention heads](docs/word-timing.md) supply timing estimates as speech is generated. Check the audio for missing or mispronounced words.
 - **Hand off a script.** Press **PDF** to attach the voice to an editable form. A collaborator can revise the text, save the form and drop the PDF into Cast. [Try Ada's script](lab/pdf/ada-script.pdf). Save with changes and keep the original. Cast can reconnect a missing attachment to the exact card in your library. Printing can erase the form.
 - **Move across runtimes.** The [card format](docs/card-format.md) adds 3.2 kB of features per second. A 5.28-second example is 524 kB, including its PCM audio. Open the same file on WebGPU, MLX or CPU.
+
+[Hear an original clip and its continuation](docs/ada-story.mp4) · [Compare four voices](docs/caramel-cast.mp4) · [Make the Saturn line from the Captain card](docs/studio.mp4)
 
 ## Pick a runtime
 
@@ -43,7 +47,7 @@ Chrome 159 and desktop Playwright WebKit 27.2 generated speech on an Apple M5. [
 
 ### Browser developers
 
-Run `npm ci` and `npm run sdk` to make a local npm package. The [browser SDK](docs/sdk.md) exports `createCard`, `encodeCard`, `decodeCard` and `Cast.load`. One app can create the voice and a second one can read it. Model files stay separate.
+Run `npm ci` and `npm run sdk` to make a local npm package. The [browser SDK](docs/sdk.md) exports `createCard`, `encodeCard`, `decodeCard`, `encodeTake`, `decodeTake` and `Cast.load`. One app can create the voice and a second one can read it. Model files stay separate.
 
 ### CPU quickstart
 
@@ -56,7 +60,7 @@ cmake -DDIR=weights -P fetch.cmake
 ./caramel --card river.cast.wav --steps 10 -o line.wav "Are you still there?"
 ```
 
-Use `--permission` only after the speaker agrees. The CPU path is useful on machines without a supported GPU. Speech can be considerably slower than real time.
+Both the native CLI and Python `say` accept `.take.wav` in place of a card. They use the embedded voice with the new text and settings you supply. Use `--permission` only after the speaker agrees. The CPU path is useful on machines without a supported GPU. Speech can be considerably slower than real time.
 
 ### Python quickstart
 
@@ -100,6 +104,8 @@ The browser's INT8 files and MLX packs use different layouts. Leave the original
 | MLX Balanced · Fast | 3.66× | 40 ms |
 
 Four cards × four lines per mode. First PCM is a 160 ms block except for the original MLX stream, which emits 320 ms. We excluded download, model load, reference compilation, warmup and speaker playback. The browser timings include final mastering in total time. MLX measures the raw stream. [All 112 trials, scoring and reproduction](bench/README.md) · [Six-call solver](docs/sampler.md).
+
+On one ARM64 Linux VM the [portable CPU kernel](bench/cpu.md) cut a 3.52-second Captain render from 168.0 to 49.7 seconds. CPU speed depends heavily on the hardware and math library.
 
 **Short English lines work best.** Pronunciation, accent and speaker identity can drift. The ten-step default is deliberate. Fast matched the speed of seven ordinary steps, and its transcription results varied across test sets. Try a different seed or a cleaner reference if a take misses the mark. Browser generation stops at 40 seconds or the model's shorter token-dependent limit.
 

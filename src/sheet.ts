@@ -12,7 +12,7 @@ import {
 	rgb,
 	type PDFFont,
 } from 'pdf-lib';
-import { cardId, decodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
+import { fileDigest, decodeCard, MAX_CARD_BYTES, RATE } from './card.ts';
 
 const key = PDFName.of;
 export const MAX_SHEET_BYTES = 2_500_000;
@@ -65,7 +65,7 @@ export async function readSheet(data: Uint8Array<ArrayBuffer>): Promise<SavedScr
 		throw new Error(invalid);
 	}
 	await decodeCard(bytes.buffer);
-	if (id && id !== cardId(bytes))
+	if (id && id !== fileDigest(bytes))
 		throw new Error('The attached voice does not match the script PDF. Use the original sheet.');
 	return { bytes, text };
 }
@@ -90,7 +90,7 @@ export async function writeSheet({ bytes, text }: ScriptSheet) {
 	const card = await decodeCard(bytes.buffer);
 	const pdf = await PDFDocument.create({ updateMetadata: false });
 	pdf.setTitle('Caramel Cast / ' + card.name);
-	pdf.setSubject(subject + cardId(bytes));
+	pdf.setSubject(subject + fileDigest(bytes));
 	pdf.setProducer('Caramel Cast');
 	pdf.setCreator('Caramel Cast');
 	const page = pdf.addPage([612, 792]);

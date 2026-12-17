@@ -94,12 +94,12 @@ VoiceCard read_card(const fs::path &file) {
     std::ifstream input(file, std::ios::binary | std::ios::ate);
     require(bool(input), "Cannot open " + utf8_path(file));
     const auto bytes = static_cast<uint64_t>(input.tellg());
-    require(bytes >= 100 && bytes <= 1600000, "Invalid voice card size");
+    require(bytes >= 100 && bytes <= max_take_bytes, "Invalid voice card size");
     std::vector<uint8_t> data(bytes);
     input.seekg(0);
     input.read(reinterpret_cast<char *>(data.data()), bytes);
     require(bool(input), "Cannot read voice card");
-    return parse_card(data);
+    return parse_card(data, true);
 }
 
 std::vector<int> encode(const fs::path &weights, const string &text) {

@@ -36,9 +36,26 @@ Bytes card(const std::string &name) {
     sign_card(data);
     return data;
 }
-void invalid(const Bytes &data) {
+Bytes take(const Bytes &voice) {
+    auto data = card("Test");
+    constexpr size_t start = chunk + 20 + 4;
+    data.resize(start + voice.size() + 32);
+    word(data, 4, uint32_t(data.size() - 8));
+    std::memcpy(data.data() + chunk, "tAKE", 4);
+    word(data, chunk + 4, uint32_t(data.size() - chunk - 8));
+    std::memcpy(data.data() + chunk + 8, "C2T1", 4);
+    word(data, chunk + 12, 3);
+    word(data, chunk + 16, uint32_t(voice.size()));
+    // Native code deliberately skips the script.
+    std::memcpy(data.data() + chunk + 20, "{} ", 4);
+    std::copy(voice.begin(), voice.end(), data.begin() + start);
+    sign_card(data);
+    return data;
+}
+
+void invalid(const Bytes &data, bool allow_take = false) {
     try {
-        (void)parse_card(data);
+        (void)parse_card(data, allow_take);
     } catch (const std::exception &) {
         return;
     }
@@ -102,9 +119,22 @@ int main() try {
         sign_card(b);
         invalid(b);
     }
+    auto saved = take(card("Oak"));
+    require(parse_card(saved, true).name == "Oak", "Wrong voice in editable WAV");
+    invalid(saved);             // Strict card decoder.
+    invalid(take(saved), true); // No nested takes.
+    for (size_t offset : std::vector<size_t>{4, 40, chunk, chunk + 4, chunk + 8, chunk + 12,
+                                             chunk + 16, chunk + 23, chunk + 24, saved.size() - 33}) {
+        auto broken = saved;
+        broken[offset] ^= 32;
+        sign_card(broken);
+        invalid(broken, true);
+    }
+    saved[1024] ^= 1;
+    invalid(saved, true);
     invalid(Bytes(1600001));
     invalid(Bytes(99));
-    std::cout << "Validated C2V1, SHA-256, UTF-8, lengths, flags, padding and BF16 ranges\n";
+    std::cout << "Validated C2V1, C2T1, SHA-256, UTF-8, lengths, flags, padding and BF16 ranges\n";
 } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';
     return 1;

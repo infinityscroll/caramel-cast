@@ -41,6 +41,32 @@ No trailing data is allowed. Reject nonfinite latent values, magnitudes above 25
 
 The recording UI accepts **2–12 seconds**. It downmixes and resamples to 16 kHz mono, then pads the end to a 2,560-sample boundary. Each block maps to four 64-channel AudioVAE frames and 7,680 preview samples at 48 kHz. Each second costs 96,000 PCM bytes plus 3,200 bytes of speaker features. The entire [Ada example](../public/voices/ada.cast.wav) is 523,880 bytes for 5.28 seconds.
 
+## Editable takes
+
+A `.take.wav` plays the finished line and contains a complete voice card, including the original recording. The browser [encoder and decoder](../src/take.ts) preserve one reading. Python and C++ read only the embedded speaker. Their callers supply a new line and their own settings.
+
+The outer file uses the same 44-byte mono PCM header as the reference card. Here D counts the finished line, between 1 and 250 patches, in bytes. Both lengths in the RIFF header must be exact. The file limit is 5,505,632 bytes. At C = 44 + D, append this chunk using little-endian lengths.
+
+| Offset from C | Type | Value |
+| ---: | --- | --- |
+| 0 | 4 ASCII | `tAKE` |
+| 4 | u32 | Remaining body length after these first 8 bytes |
+| 8 | 4 ASCII | `C2T1` |
+| 12 | u32 | J = 1–65,536 UTF-8 JSON bytes |
+| 16 | u32 | K = byte length of one complete C2V1 WAV |
+| 20 | J bytes | Object with fields below |
+| 20 + J | 0 or 1 byte | Exactly one zero byte if J is odd |
+| S = 20 + J + (J mod 2) | K bytes | Embedded voice card with its own header and digest |
+| S + K | 32 bytes | SHA-256 of all preceding bytes of the outer file |
+
+Require an exact end of file and verify both digests. The inner file must be C2V1. Never follow nested takes. The JSON uses these fields.
+
+- `text` holds one script of at most 600 UTF-16 code units. `direction` holds up to 180 units without parentheses or newlines. Allow tab and LF in scripts. Reject malformed UTF-8, unpaired surrogates and all other C0 and C1 controls, including DEL.
+- `tone` is one of `normal`, `thinking`, `happy`, `excited`, `serious` or `shout`. A nonempty direction overrides it. `seed` is a 32-bit unsigned integer. `steps` is an integer from 4 through 16 or the string `fast`. `format` is `q8` or `bf16` and records the source model. Import never triggers a download.
+- `marks` is an ordered array of `{word, start, end}`. Split the script at whitespace or `<p:200>`, `<p:500>` and `<p:900>`, skipping empty strings. Require at least one word and a matching mark for every word. Times are finite seconds. Intervals have positive duration, never overlap and lie within the finished audio.
+
+Inspect [saturn.take.wav](saturn.take.wav). A player hears the same 3.36 seconds as [saturn.wav](saturn.wav). A reader also extracts the exact [Captain card](captain.cast.wav) and [word times](saturn.json). The standard **WAV** export writes only the 44-byte header and finished samples. Re-encoding the file in another editor may remove the extra data.
+
 ## Turning features into speech
 
 [Caramel-2](https://github.com/naklecha/caramel-2) ships stock speaker caches. Cast reconstructs an equivalent layout for a new speaker using the [VoxCPM2 conditioning path](https://github.com/OpenBMB/VoxCPM/blob/300e4260b509066151d623dc9c0aa922cf82232b/src/voxcpm/model/voxcpm2.py).
