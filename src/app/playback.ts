@@ -1,4 +1,5 @@
 import { RATE, wav } from '../card.ts';
+import { watchAudioClock } from './audio-clock';
 import type { WordMark } from '../marks.ts';
 import { button, id, element, clock, swap, input, notice, errorMessage } from './ui';
 
@@ -11,6 +12,7 @@ let source = '',
 	after: (() => void) | undefined;
 let peaks: number[] = [];
 let active = -1;
+let unwatch: (() => void) | undefined;
 let playState = (playing: boolean) => {};
 let color = '';
 
@@ -90,12 +92,26 @@ function sync() {
 }
 function state(playing: boolean) {
 	cancelAnimationFrame(animation);
+	unwatch?.();
+	unwatch = undefined;
+	if (playing && !player.paused) {
+		unwatch = watchAudioClock(player, () => {
+			if (player.paused || player.ended) return;
+			stop();
+			notice(
+				'Playback stalled. Check your audio output and press Play again. You can still save the audio.',
+				10000,
+			);
+		});
+	}
 	swap(button('play'), playing ? 'pause' : 'play', playing ? 'Pause preview' : 'Play preview');
 	playState(playing);
 	sync();
 }
 export const isPlaying = () => !player.paused;
 export function stop() {
+	unwatch?.();
+	unwatch = undefined;
 	after = undefined;
 	player.pause();
 }

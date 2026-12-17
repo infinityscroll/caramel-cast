@@ -400,8 +400,23 @@ try {
 		assert.match(await limited.locator('dialog[open] .error').innerText(), /WebGPU is unavailable/);
 		await limited.keyboard.press('Escape');
 	}
+	// Reproduce a disconnected output that still claims to be playing.
+	// The normal playback assertions above run with an advancing media clock.
+	await limited.evaluate(() => {
+		const element = HTMLMediaElement.prototype;
+		const native = Object.getOwnPropertyDescriptor(element, 'currentTime');
+		Object.defineProperty(element, 'currentTime', { ...native, get: () => 0.021333 });
+	});
+	await limited.locator('#reference').click();
+	await limited.locator('#play').click();
+	await limited.waitForFunction(
+		() =>
+			document.getElementById('notice-text').textContent.startsWith('Playback stalled') &&
+			document.getElementById('play').getAttribute('aria-label') === 'Play preview',
+	);
+	assert.equal(await limited.locator('#save').isEnabled(), true);
 	await limited.close();
-	console.log('WebGPU-free fallback passed.');
+	console.log('WebGPU-free fallback and stalled audio output recovery passed.');
 	assert.deepEqual(issues, []);
 	console.log('No HTTP requests or uncaught page errors.');
 } catch (e) {

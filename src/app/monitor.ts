@@ -1,4 +1,5 @@
 import { RATE } from '../card.ts';
+import { watchAudioClock } from './audio-clock';
 
 /**
  * Schedule raw PCM on the Web Audio clock. Keep a three-frame cushion
@@ -11,6 +12,7 @@ export class Monitor {
 	private queue: Float32Array[] = [];
 	private done?: () => void;
 	private started = false;
+	private unwatch?: () => void;
 	private stopped = false;
 	constructor() {
 		try {
@@ -42,6 +44,14 @@ export class Monitor {
 			node.buffer = buffer;
 			node.connect(ctx.destination);
 			node.start(this.head);
+			if (!this.started) {
+				this.unwatch = watchAudioClock(ctx, () => {
+					// Don't make a finished render wait on a dead output device.
+					// Let the standard preview try the mastered WAV instead.
+					this.started = false;
+					this.close();
+				});
+			}
 			this.started = true;
 			this.head += buffer.duration;
 			const end = this.head;
@@ -67,9 +77,11 @@ export class Monitor {
 				};
 			});
 		this.close();
-		return true;
+		return this.started;
 	}
 	close() {
+		this.unwatch?.();
+		this.unwatch = undefined;
 		this.stopped = true;
 		this.done?.();
 		this.done = undefined;
