@@ -1,0 +1,11 @@
+build*/
+weights/
+*.wav
+*.pcm
+*.part
+*.safetensors
+*.f32
+*.exe
+*.o
+*.a
+.DS_Store

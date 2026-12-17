@@ -1,3 +1,5 @@
+// Caramel Cast changes the sampler and taps four attention score rows for word timing.
+import { fastPlan, HISTORY_ROWS, recordFast } from './sampler';
 import { Gpu, Program, UniformArena, cols, rows, view, type View } from './gpu';
 import { guidanceSchedule, ropeTables, sinEmb, bf16ToF32, type ScheduleName } from './math';
 import { Ops, type Linear, type Pos, type Rope } from './ops';
@@ -374,6 +376,7 @@ export class AcousticModel {
 			causal: boolean;
 			past: number;
 			normRows?: number;
+			wordScores?: GPUBuffer;
 			kv?: { caches: { k: GPUBuffer; v: GPUBuffer }[]; len: number; pos: Pos; S: number };
 		}
 	): void {
@@ -397,6 +400,15 @@ export class AcousticModel {
 					qkv, out: attn, scores: sc.scores, B: a.B, L: a.L, H, kvh: st.kvh, S: a.kv.S,
 					causal: a.causal, past: a.past, usePos: a.kv.pos === 'buf', cache: { ...cache, len: a.kv.len }
 				});
+				// Save the final query for four calibrated base-LM heads before scratch reuse.
+				if (a.wordScores) {
+					const { S, len } = a.kv;
+					const capture = (head: number, slot: number) => ops.copy(prog,
+						view(sc.scores, 0, ((head + 1) * a.L - 1) * S), view(a.wordScores!, 0, slot * len), 1, S);
+					if (li === 10) capture(6, 0);
+					if (li === 11) capture(4, 1);
+					if (li === 12) { capture(0, 2); capture(14, 3); }
+				}
 			} else {
 				ops.attention(prog, {
 					qkv, out: attn, scores: sc.scores, B: a.B, L: a.L, H, kvh: st.kvh, S: a.L,
@@ -439,7 +451,7 @@ export class AcousticModel {
 export class Generator {
 	readonly m: AcousticModel;
 	readonly cacheLen: number;
-	readonly steps: number;
+	readonly steps: number | 'fast';
 	readonly batchSize: number;
 	readonly maxPatches: number;
 	readonly baseCaches: { k: GPUBuffer; v: GPUBuffer }[];
@@ -451,6 +463,7 @@ export class Generator {
 	readonly patches: GPUBuffer;
 	readonly noise: GPUBuffer;
 	readonly stopFlags: GPUBuffer;
+	readonly wordScores: GPUBuffer;
 	readonly tEmbs: GPUBuffer;
 	readonly schedule: ReturnType<typeof guidanceSchedule>;
 	/** Stop flag + all flow steps for one patch; leaves the patch in x, patches[i], prefix_cond. */
@@ -461,7 +474,7 @@ export class Generator {
 	private ownedBufs: GPUBuffer[] = [];
 	private tablesReady = false;
 
-	constructor(m: AcousticModel, cacheLen: number, steps: number, scheduleName: ScheduleName = 'cosine125_180', batchSize = 1) {
+	constructor(m: AcousticModel, cacheLen: number, steps: number | 'fast', scheduleName: ScheduleName = 'cosine125_180', batchSize = 1) {
 		const g = m.gpu;
 		const c = m.cfg;
 		const b = c.backbone;
@@ -494,8 +507,9 @@ export class Generator {
 			this.patches = track(g.f32(this.maxPatches * B * P, 'patches'));
 			this.noise = track(g.f32(this.maxPatches * B * P, 'noise'));
 			this.stopFlags = track(g.f32(this.maxPatches * B, 'stop'));
-			this.tEmbs = track(g.f32(steps * c.flow.hidden_size, 't_embs'));
-			this.schedule = guidanceSchedule(steps, scheduleName);
+			this.wordScores = track(g.f32(4 * cacheLen, 'word_scores'));
+			this.schedule = guidanceSchedule(steps === 'fast' ? 16 : steps, scheduleName);
+			this.tEmbs = track(g.f32(this.schedule.w.length * c.flow.hidden_size, 't_embs'));
 			[this.flowProgram, this.arProgram] = m.ops.withArena(this.arena, () => this.recordPatch(track));
 		} catch (e) {
 			this.destroy();
@@ -515,7 +529,7 @@ export class Generator {
 		const m = this.m;
 		const g = m.gpu;
 		const D = m.cfg.flow.hidden_size;
-		const n = this.steps;
+		const n = this.schedule.w.length;
 		const sin = new Float32Array((n + 1) * D);
 		for (let j = 0; j < n; j++) sin.set(sinEmb(D, this.schedule.t[j]), j * D);
 		sin.set(sinEmb(D, 0), n * D);
@@ -586,7 +600,11 @@ export class Generator {
 
 		const seqV = view(seq, D);
 		const { w, dts, zero } = this.schedule;
-		for (let j = zero; j < this.steps; j++) {
+		const plan = this.steps === 'fast' ? fastPlan : undefined;
+		const history = plan && track(g.f32(B * HISTORY_ROWS * P * F, 'flow_history'));
+		for (let j = zero; j < w.length; j++) {
+			const row = plan?.get(j);
+			if (plan && !row) continue;
 			ops.copy(prog, ctxV, seqV, 2 * B * SEQ, D);
 			ops.copy(prog, { buf: this.tEmbs, stride: 0, off: j * D }, { buf: seq, stride: SEQ * D, off: 2 * D }, 2 * B, D);
 			ops.linear(prog, view(this.x, F), m.est.inProj, view(inTmp, D), B * P, { label: 'flow_in' });
@@ -596,7 +614,8 @@ export class Generator {
 				B: 2 * B, L: SEQ, rope: m.localRope, ropePos: 0, causal: false, past: 0
 			});
 			ops.linear(prog, view(normed, D), m.est.outProj, view(vel, F), 2 * B * SEQ, { label: 'flow_out' });
-			ops.guidance(prog, vel, this.x, 3 + P, B * SEQ + 3 + P, w[j], dts[j], B, SEQ);
+			if (row && history) recordFast(ops, prog, vel, this.x, history, row, B, SEQ);
+			else ops.guidance(prog, vel, this.x, 3 + P, B * SEQ + 3 + P, w[j], dts[j], B, SEQ);
 		}
 		ops.copy(prog, view(this.x, 0), view(this.patches, 0), 1, B * P * F, { dm: B * P * F });
 		ops.copy(prog, view(this.x, 0), view(this.prefixCond, 0), 1, B * P * F);
@@ -624,6 +643,7 @@ export class Generator {
 		ops.copy(prog, cols(view(cat, 2 * H), H), view(bx, H), B, H);
 		m.recordStack(prog, m.base, view(bx, H), view(bnorm, H), bsc, {
 			B, L: 1, rope: m.lmRope, ropePos: 'buf', causal: false, past: 0,
+			wordScores: this.wordScores,
 			kv: { caches: this.baseCaches, len: this.cacheLen, pos: 'buf', S: this.cacheLen }
 		});
 		const fsqTmp = track(g.f32(B * c.fsq_dim, 'fsq'));
@@ -694,6 +714,7 @@ export class Generator {
 				ops.withArena(arena, () => {
 					m.recordStack(prog, m.base, view(px, H), encChunk, sc, {
 						B: 1, L: c, rope: m.lmRope, ropePos: pos, causal: true, past: pos,
+						wordScores: off + c === L ? this.wordScores : undefined,
 						kv: { caches: this.baseCaches, len: this.cacheLen, pos, S }
 					});
 					ops.linear(prog, encChunk, m.fusion, view(resIn, H), c, { label: 'fusion' });

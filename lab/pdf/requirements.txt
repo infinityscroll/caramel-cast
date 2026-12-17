@@ -1,0 +1,5 @@
+# Python 3.12. Only prepare.py needs MLX and an Apple Silicon Mac.
+numpy==2.2.6
+pypdf==6.21.4
+reportlab==4.4.10
+mlx==0.32.5 ; sys_platform == "darwin" and platform_machine == "arm64"

@@ -1,0 +1,33 @@
+{
+  "name": "caramel-cast",
+  "description": "Design reusable voices for Caramel-2. Run privately in your browser with WebGPU.",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --serve",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node scripts/smoke.mjs",
+    "bundle": "node scripts/build.mjs --bundle",
+    "test:cache": "node scripts/cache.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/geist": "5.3.1",
+    "@webgpu/types": "0.1.74",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "pdf-lib": "1.17.1"
+  }
+}

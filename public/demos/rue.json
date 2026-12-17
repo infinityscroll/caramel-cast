@@ -1,0 +1,78 @@
+{
+  "text": "Then I heard my own voice coming from the other side of the door.",
+  "seed": 123,
+  "steps": 10,
+  "seconds": 3.04,
+  "marks": [
+    {
+      "word": "Then",
+      "start": 0.2,
+      "end": 0.295
+    },
+    {
+      "word": "I",
+      "start": 0.295,
+      "end": 0.48
+    },
+    {
+      "word": "heard",
+      "start": 0.48,
+      "end": 0.664
+    },
+    {
+      "word": "my",
+      "start": 0.664,
+      "end": 0.833
+    },
+    {
+      "word": "own",
+      "start": 0.833,
+      "end": 1.006
+    },
+    {
+      "word": "voice",
+      "start": 1.006,
+      "end": 1.335
+    },
+    {
+      "word": "coming",
+      "start": 1.335,
+      "end": 1.628
+    },
+    {
+      "word": "from",
+      "start": 1.628,
+      "end": 1.798
+    },
+    {
+      "word": "the",
+      "start": 1.798,
+      "end": 1.968
+    },
+    {
+      "word": "other",
+      "start": 1.968,
+      "end": 2.151
+    },
+    {
+      "word": "side",
+      "start": 2.151,
+      "end": 2.323
+    },
+    {
+      "word": "of",
+      "start": 2.323,
+      "end": 2.426
+    },
+    {
+      "word": "the",
+      "start": 2.426,
+      "end": 2.556
+    },
+    {
+      "word": "door.",
+      "start": 2.556,
+      "end": 2.8
+    }
+  ]
+}

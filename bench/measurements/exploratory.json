@@ -1,0 +1,488 @@
+{
+  "mlx-10": {
+    "ada-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.5641796536613425,
+      "matched": true
+    },
+    "ada-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "ada",
+      "sim": 0.46135089554271075,
+      "matched": true
+    },
+    "cleo-read": {
+      "heard": "Someone left a small blue, but not on the kitchen table.",
+      "err": 2,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.20922573526221994,
+      "matched": false
+    },
+    "cleo-read2": {
+      "heard": "Look I know this sounds crazy, but the door was already open",
+      "err": 0,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.20868600299631967,
+      "matched": false
+    },
+    "emil-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.673892726004623,
+      "matched": true
+    },
+    "emil-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.5579219438252982,
+      "matched": true
+    },
+    "felix-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "felix",
+      "sim": 0.6087627763150252,
+      "matched": true
+    },
+    "felix-read2": {
+      "heard": "Look, I know this sounds crazy but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "felix",
+      "sim": 0.5569020578216477,
+      "matched": true
+    },
+    "jasper-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "jasper",
+      "sim": 0.5680259657258717,
+      "matched": true
+    },
+    "jasper-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "jasper",
+      "sim": 0.46545559967406724,
+      "matched": true
+    },
+    "lou-read": {
+      "heard": "Since one left a small blue envelope on the kitchen table.",
+      "err": 2,
+      "words": 10,
+      "top": "lou",
+      "sim": 0.5972058026890871,
+      "matched": true
+    },
+    "lou-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "lou",
+      "sim": 0.46512902600895656,
+      "matched": true
+    },
+    "oak-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.48957796794638964,
+      "matched": false
+    },
+    "oak-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.4581772067615233,
+      "matched": false
+    },
+    "rory-read": {
+      "heard": "When someone left a small blue envelope, a kitchen table.",
+      "err": 3,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.38073014231619917,
+      "matched": false
+    },
+    "rory-read2": {
+      "heard": "Look. Look. I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.3880154092903287,
+      "matched": false
+    },
+    "rue-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.6967859948949376,
+      "matched": true
+    },
+    "rue-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.5869853585968255,
+      "matched": true
+    },
+    "sage-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.44048884742627115,
+      "matched": false
+    },
+    "sage-read2": {
+      "heard": "Look, look, I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.3437414809727005,
+      "matched": false
+    }
+  },
+  "q8-10": {
+    "ada-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.5567604269728819,
+      "matched": true
+    },
+    "ada-read2": {
+      "heard": "I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "ada",
+      "sim": 0.42730326644210787,
+      "matched": true
+    },
+    "cleo-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.2217960941929496,
+      "matched": false
+    },
+    "cleo-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.2230157182332824,
+      "matched": false
+    },
+    "emil-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.7339621172174902,
+      "matched": true
+    },
+    "emil-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.6282242754985538,
+      "matched": true
+    },
+    "felix-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "felix",
+      "sim": 0.5262077516462815,
+      "matched": true
+    },
+    "felix-read2": {
+      "heard": "Look, I know this sounds crazy but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "felix",
+      "sim": 0.6043739308056552,
+      "matched": true
+    },
+    "jasper-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "jasper",
+      "sim": 0.6236839249514887,
+      "matched": true
+    },
+    "jasper-read2": {
+      "heard": "Well, look, I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "jasper",
+      "sim": 0.4565938862758249,
+      "matched": true
+    },
+    "lou-read": {
+      "heard": "From someone left a small blue envelope on the kitchen table.",
+      "err": 1,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.44221033036548746,
+      "matched": false
+    },
+    "lou-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "lou",
+      "sim": 0.5079965741687186,
+      "matched": true
+    },
+    "oak-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.5281576626254818,
+      "matched": false
+    },
+    "oak-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.48249753810890156,
+      "matched": false
+    },
+    "rory-read": {
+      "heard": "When someone left a small blue envelope on the kitchen table.",
+      "err": 1,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.4543978454696397,
+      "matched": false
+    },
+    "rory-read2": {
+      "heard": "Look, look, I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.331150431402478,
+      "matched": false
+    },
+    "rue-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.571169426315887,
+      "matched": true
+    },
+    "rue-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.53213395647651,
+      "matched": true
+    },
+    "sage-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.427848942657283,
+      "matched": false
+    },
+    "sage-read2": {
+      "heard": "Look, look, I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.3311960564072626,
+      "matched": false
+    }
+  },
+  "q8-fast": {
+    "ada-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table. You",
+      "err": 1,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.5826561465432264,
+      "matched": true
+    },
+    "ada-read2": {
+      "heard": "Look, I know this sounds crazy, but the door is already open.",
+      "err": 1,
+      "words": 12,
+      "top": "ada",
+      "sim": 0.49196342115938285,
+      "matched": true
+    },
+    "cleo-read": {
+      "heard": "So someone left a small blue envelope on the kitchen table.",
+      "err": 1,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.22255916009394835,
+      "matched": false
+    },
+    "cleo-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "ada",
+      "sim": 0.3284834380421028,
+      "matched": false
+    },
+    "emil-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.7148234335246553,
+      "matched": true
+    },
+    "emil-read2": {
+      "heard": "Oh look I know this sounds crazy but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "emil",
+      "sim": 0.6446887749674217,
+      "matched": true
+    },
+    "felix-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "felix",
+      "sim": 0.7069910271217679,
+      "matched": true
+    },
+    "felix-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "felix",
+      "sim": 0.537777238583202,
+      "matched": true
+    },
+    "jasper-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "jasper",
+      "sim": 0.5774266716163541,
+      "matched": true
+    },
+    "jasper-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "jasper",
+      "sim": 0.5423313009831043,
+      "matched": true
+    },
+    "lou-read": {
+      "heard": "Since one left a small blue oval up on the kitchen table.",
+      "err": 4,
+      "words": 10,
+      "top": "lou",
+      "sim": 0.4521547310324848,
+      "matched": true
+    },
+    "lou-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "lou",
+      "sim": 0.42348928805639385,
+      "matched": true
+    },
+    "oak-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.49822056034145545,
+      "matched": false
+    },
+    "oak-read2": {
+      "heard": "I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "oak",
+      "sim": 0.486703308664896,
+      "matched": true
+    },
+    "rory-read": {
+      "heard": "and someone left a small blue envelope on the kitchen table.",
+      "err": 1,
+      "words": 10,
+      "top": "emil",
+      "sim": 0.5112222862035376,
+      "matched": false
+    },
+    "rory-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "rory",
+      "sim": 0.4229064214997016,
+      "matched": true
+    },
+    "rue-read": {
+      "heard": "Someone left a small blue envelope on the kitchen table.",
+      "err": 0,
+      "words": 10,
+      "top": "rue",
+      "sim": 0.6483940447323824,
+      "matched": true
+    },
+    "rue-read2": {
+      "heard": "Look, I know this sounds crazy, but the door was already open.",
+      "err": 0,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.540325916607286,
+      "matched": true
+    },
+    "sage-read": {
+      "heard": "Something left to small blue envelope on the kitchen table.",
+      "err": 2,
+      "words": 10,
+      "top": "ada",
+      "sim": 0.3672193773949236,
+      "matched": false
+    },
+    "sage-read2": {
+      "heard": "I know this sounds crazy, but the door was already open.",
+      "err": 1,
+      "words": 12,
+      "top": "rue",
+      "sim": 0.34525464691531793,
+      "matched": false
+    }
+  }
+}

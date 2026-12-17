@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.wav binary
+*.mp4 binary
+*.gif binary
+*.pdf binary
+*.png binary
+docs/index.html -text -diff linguist-generated
+src/encoder-layout.ts linguist-generated
+native/include/nlohmann/** linguist-vendored

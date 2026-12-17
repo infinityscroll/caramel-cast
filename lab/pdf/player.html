@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Listen to the digits · Caramel Cast</title>
+<style>
+  :root {color-scheme:light; background:#fcf8f1; color:#2a211e; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  * {box-sizing:border-box}
+  body {width:min(660px,90%); margin:clamp(24px,5vh,62px) auto}
+  header {display:flex; align-items:center; gap:.6em; font-size:1.15rem; padding-bottom:1em; border-bottom:1px solid #e2cfbb}
+  header small {margin-left:auto; font-size:.7rem; color:#a23c1c; font-weight:bold; letter-spacing:.08em}
+  h1 {font:normal clamp(36px,7vw,58px)/1.03 Georgia,serif; margin:.65em 0 .45em; letter-spacing:-.04em}
+  p {margin:.6em 0 1.3em; max-width:60ch}
+  label {display:block; margin-bottom:8px; text-transform:uppercase; font-weight:700; font-size:.76rem; letter-spacing:.08em; color:#a23c1c}
+  textarea {width:100%; min-height:108px; display:block; font:13px/1.42 ui-monospace,monospace; border-radius:8px; padding:14px; border:1px solid #d3bdaa; color:#2a211e; background:white; resize:vertical}
+  textarea:focus, button:focus-visible, a:focus-visible {outline:3px solid #c95329; outline-offset:3px}
+  #status {display:block; margin:.7em 0; color:#665148; font-size:.9rem}
+  #status.bad {color:#9e2518; font-weight:600}
+  button,a {font:inherit; font-weight:600}
+  button {padding:.55em 2.4em; border:none; border-radius:6px; color:white; background:#a23c1c; cursor:pointer}
+  button:disabled {background:#79675e; cursor:default}
+  button:enabled:hover {background:#7e2c12}
+  a {color:#923619; margin-left:1.4em}
+  canvas {display:block; width:100%; height:83px; margin:16px 0 24px}
+  footer {border-top:1px solid #e2cfbb; padding-top:15px; margin-top:36px; color:#665148; font-size:.85rem}
+</style>
+<header>
+  <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
+    <path stroke="#c94e25" stroke-width="3" stroke-linecap="round" d="M2 10v4 M8 5v14 M14 2v20 M20 7v10 M26 10v4"/>
+  </svg>
+  <strong>Caramel Cast</strong><small>OFFLINE PLAYER</small>
+</header>
+<main>
+  <h1>Hear your digits</h1>
+  <p>In <b>digits.pdf</b>, press <b>Render digits</b>. Copy the entire audio output box and paste it below. Check that the duration matches the PDF.</p>
+  <label for="payload">Base64 audio from the PDF</label>
+  <textarea id="payload" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="600000" placeholder="Paste the computed samples here"></textarea>
+  <output id="status" for="payload" aria-live="polite">Waiting for the result from digits.pdf.</output>
+  <canvas id="wave" width="1200" height="168" aria-hidden="true"></canvas>
+  <button id="play" disabled>Play</button>
+  <a id="download" hidden download="pdf-output.wav">Save WAV</a>
+  <audio id="audio" preload="metadata"></audio>
+</main>
+<footer>This page wraps the supplied samples in a WAV file. It runs locally and contains no audio, model weights or tracking.</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const box = $("payload"), message = $("status"), button = $("play");
+const link = $("download"), player = $("audio");
+const canvas = $("wave"), pen = canvas.getContext("2d");
+let url = null;
+
+function waveform(view) {
+  pen.clearRect(0, 0, 1200, 168);
+  pen.fillStyle = view ? "#c94e25" : "#d3bdaa";
+  for (let i = 0; i < 180; ++i) {
+    let height = 2;
+    if (view) {
+      let peak = 0;
+      const count = (view.byteLength - 44) / 2;
+      const end = Math.floor((i + 1) * count / 180);
+      for (let j = Math.floor(i * count / 180); j < end; ++j) {
+        peak = Math.max(peak, Math.abs(view.getInt16(44 + j * 2, true)));
+      }
+      height += 78 * Math.sqrt(peak / 32768);
+    }
+    pen.fillRect(Math.floor(i * 1200 / 180), 84 - height, 4, 2 * height);
+  }
+}
+
+function update() {
+  player.pause();
+  if (url) {
+    player.removeAttribute("src");
+    URL.revokeObjectURL(url);
+    url = null;
+  }
+  button.disabled = true;
+  button.textContent = "Play";
+  link.hidden = true;
+  link.removeAttribute("href");
+  message.className = "";
+  waveform(null);
+  const b64 = box.value.replace(/\s/g, "");
+  if (!b64) {
+    message.textContent = "Waiting for the result from digits.pdf.";
+    return;
+  }
+  // Durations are in 10 ms frames, with 60 ms gaps between digits.
+  const count = b64.length * 3 / 8;
+  if (count < 13920 || count > 181440 || count % 480 !== 0 ||
+      /[^A-Za-z0-9+/]/.test(b64)) {
+    message.textContent = "Copy the complete audio output box from digits.pdf and try again.";
+    message.className = "bad";
+    return;
+  }
+  const pcm = atob(b64);
+  const bytes = new Uint8Array(44 + pcm.length), view = new DataView(bytes.buffer);
+  function tag(offset, text) {
+    for (let i = 0; i < text.length; ++i) bytes[offset + i] = text.charCodeAt(i);
+  }
+  tag(0, "RIFF");
+  view.setUint32(4, 36 + pcm.length, true);
+  tag(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 48000, true);
+  view.setUint32(28, 96000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  tag(36, "data");
+  view.setUint32(40, pcm.length, true);
+  for (let i = 0; i < pcm.length; ++i) bytes[44 + i] = pcm.charCodeAt(i);
+  waveform(view);
+  url = URL.createObjectURL(new Blob([bytes], {type: "audio/wav"}));
+  link.href = url;
+  player.src = url;
+  link.hidden = false;
+  button.disabled = false;
+  message.textContent = count.toLocaleString("en-US") + " samples  /  48 kHz mono  /  " + (count / 48000).toFixed(2) + " s";
+}
+
+button.addEventListener("click", async () => {
+  if (!player.paused) return player.pause();
+  try {
+    await player.play();
+  } catch {
+    message.textContent = "Playback was unavailable. Save the WAV to listen in another player.";
+  }
+});
+player.addEventListener("play", () => button.textContent = "Pause");
+player.addEventListener("pause", () => button.textContent = "Play");
+box.addEventListener("input", update);
+update();
+</script>
+</html>

@@ -1,0 +1,6 @@
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+sherpa-onnx==2.0.4
+numpy==2.5.5
+soundfile==0.14.0
+scipy==1.18.1
