@@ -107,6 +107,8 @@ Four cards × four lines per mode. First PCM is a 160 ms block except for the or
 
 [The digit lab](lab/pdf/README.md) runs the **actual final neural layer** of the vocoder inside the Chrome and Firefox PDF readers. Enter one to six digits, render and paste the output into the included offline player. It uses ten prepared feature segments. Free-form text still needs Cast. The everyday script sheet above is a separate, script-free file.
 
+[Watch Firefox compute 314159](docs/digits.mp4) · [Hear the exact PDF output](lab/pdf/pi.wav) · [Open the offline player](lab/pdf/player.html)
+
 ## Build and credit
 
 [Development, browser API and tests](docs/development.md) · [Card specification](docs/card-format.md) · [Synthetic demo recipe](docs/examples.md) · [Licenses and acknowledgements](THIRD_PARTY.md).

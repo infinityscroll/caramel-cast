@@ -16,6 +16,7 @@
     "test:browser": "node scripts/smoke.mjs",
     "bundle": "node scripts/build.mjs --bundle",
     "test:cache": "node scripts/cache.mjs",
+    "test:player": "node scripts/check-player.mjs",
     "sdk": "npm run build && node scripts/sdk.mjs && npm pack ./dist/sdk --pack-destination dist --ignore-scripts",
     "test:sdk": "npm run sdk && node scripts/check-sdk.mjs"
   },

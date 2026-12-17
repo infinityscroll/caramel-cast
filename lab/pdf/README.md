@@ -2,11 +2,13 @@
 
 Enter up to six digits. The [PDF](digits.pdf) runs the final neural layer of Cloudy’s Caramel-2 vocoder and computes new audio for that sequence. Ten prepared feature segments make this possible. The vocabulary is exactly **zero through nine**. Playback happens outside the document.
 
+[Watch Firefox render the first six digits of π](../../docs/digits.mp4) · [Listen to 314159](pi.wav) · [Captions](../../docs/digits.vtt)
+
 ## Try it offline
 
 1. Open [digits.pdf](digits.pdf) in the built-in Firefox or Chrome viewer. Use a made-up number such as `592846`. For leading zeros, type spaces between digits as in `0 0 3 7 0 1`.
 2. Press **Render digits** and check the number in the status line. Click inside **Audio output**, select all the text in that box and copy it.
-3. Open [player.html](player.html) locally and paste the text. Check the duration, then press **Play** or **Save WAV**. Try a different sequence and repeat.
+3. Open [player.html](player.html) locally and paste the text. Check the duration, then press **Play** or **Save WAV**. Click the waveform to seek or use the arrow keys with the waveform focused. Try a different sequence and repeat.
 
 The [sample WAV](measured.wav) came from the Firefox run for `592846`. Use it if your viewer ignores PDF scripts. Leave the viewer’s security settings unchanged. Each calculation requires an explicit button click. The PDF has no startup script, network requests or autoplay. The player contains no speech samples and only wraps the pasted PCM in a WAV file.
 
@@ -37,6 +39,12 @@ The offline player and the Python extractor produced identical WAVs for both inp
 | `592846` | `628909565ba89f163b43330634eaad79008ab5bca2bc6ac95c92b7beae12b4c4` |
 
 Other math libraries can round the last bit differently. [SHA256SUMS](SHA256SUMS) covers the distributed files.
+
+### The screen demo
+
+The [10.6-second edit](../../docs/digits.mp4) pairs actual Firefox 160 PDF viewer states with a recording of the [local player](player.html) in Chrome. Automation typed `314159`, selected the output and transferred its exact text between the two fields. The pointer, captions, digit highlights and pacing are editorial. The Firefox timer reported 216 ms in this capture and 214 ms on the first attempt. Both outputs matched byte for byte. The audio track uses the WAV from those samples at its original speed.
+
+The [π clip](pi.wav) has 129,120 samples, 2.69 s at 48 kHz. The player download and the Python extractor both produced SHA-256 `360884c46e61676fe36847b847f591a2136e2db56d1b898c036745e442e41d0c`. SNR against the identically trimmed full-precision reference was 50.81 dB. From the repository root, `npm run test:player` checks playback, seeking, wrapped text input and an exact round trip of the separate `592846` WAV with the network disabled.
 
 ## To speak an arbitrary line
 

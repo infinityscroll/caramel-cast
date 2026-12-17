@@ -95,6 +95,7 @@ The first browser test uses local files in an offline, isolated Playwright conte
 npm run build
 npm run test:browser
 npm run test:cache
+npm run test:player
 CARAMEL_WEIGHTS=./weights npm test
 CARAMEL_WEIGHTS=./q8 CARAMEL_ENCODER=./weights/audiovae.safetensors \
   CAST_TEST_MIC=1 npm run test:browser

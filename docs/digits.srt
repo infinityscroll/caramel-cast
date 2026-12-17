@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,640
+[Firefox] Type 314159 into the PDF.
+
+2
+00:00:02,640 --> 00:00:04,330
+The PDF runs Caramel-2's final vocoder layer.
+
+3
+00:00:04,330 --> 00:00:06,600
+Copy the audio output to the offline player.
+
+4
+00:00:06,600 --> 00:00:09,290
+[Speech] Three, one, four, one, five, nine.
+
+5
+00:00:09,320 --> 00:00:10,600
+129,120 samples in 2.69 seconds.
