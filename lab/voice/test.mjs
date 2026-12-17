@@ -100,6 +100,18 @@ try {
 	await click('explain');
 	await by('help').waitFor();
 	await click('close');
+	// A real stock Firefox save stores PCM in a form field. The corresponding
+	// playable PDF stores it in a WAV. Restore both without a synthesis click.
+	const measured = await readFile(resolve(dir, '../../docs/paper.wav'));
+	assert.equal(sha(measured), '978ce61fd7d24a6981f2c8be4f3134b5a9c66985c5b86d9626c054e2adc2cbcb');
+	for (const sample of ['filled.pdf', '../../docs/paper.pdf']) {
+		await by('line').fill('Wait for the saved recording.');
+		await by('selectPDF').setInputFiles(resolve(dir, sample));
+		await waitFor('feedback', 'Saved audio restored');
+		assert.equal(await by('line').inputValue(), 'What does a piece of paper sound like?');
+		assert.match(await by('details').textContent(), /47616 samples.*#52bac824/);
+		assert.equal(sha(await download('saveWav', 'Voice.wav')), sha(measured));
+	}
 	// These samples are generated from the actual PDF field, after editing.
 	const probe = 'A brave new day.';
 	await by('line').fill(probe);

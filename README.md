@@ -10,6 +10,8 @@
 
 [![The voice reads a new line about a printer. Click to try your own text.](docs/voice.gif)](https://infinityscroll.github.io/caramel-cast/voice.html)
 
+**Does the PDF really do it?** [Stock Firefox](docs/inside-firefox.png) generated all 47,616 samples of [“What does a piece of paper sound like?”](https://infinityscroll.github.io/caramel-cast/paper.wav) with the HTML reader closed. [Reproduce it with two files](lab/voice/README.md#verify-in-stock-firefox) or [play that exact recording in Firefox](https://infinityscroll.github.io/caramel-cast/paper.pdf).
+
 The PDF uses a tiny, single-voice model. For custom voices, use the Caramel-2 studio below. The [digits demo](https://infinityscroll.github.io/caramel-cast/digits.html) runs the last layer of the actual Caramel-2 vocoder inside a second PDF.
 
 ## A WAV you can rewrite

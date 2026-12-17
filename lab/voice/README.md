@@ -28,6 +28,28 @@ In the spirit of [Evan Zhou’s llm.pdf](https://github.com/EvanZhouDev/llm.pdf)
 
 As a quick check, type `A brave new day.` with the default settings. The result is 28,160 samples with fingerprint `76cd7e84` on the tested Mac. Look under **Details**. The same input in the original PDF in Chrome 159 and Firefox 160 produced the same fingerprint. This comparison detects ordinary differences. It cannot authenticate a recording.
 
+## Verify in stock Firefox
+
+[Firefox screenshot](../../docs/inside-firefox.png) · [Filled form](filled.pdf) · [WAV](https://infinityscroll.github.io/caramel-cast/paper.wav) · [PDF with a Play button in Firefox](https://infinityscroll.github.io/caramel-cast/paper.pdf)
+
+Put [Voice.pdf](Voice.pdf) and [firefox.mjs](firefox.mjs) in an empty directory. Run this from that directory with Node 24 and desktop Firefox installed. On a custom installation, point the `FIREFOX` environment variable at the browser executable.
+
+```sh
+node firefox.mjs "What does a piece of paper sound like?"
+```
+
+This check needs no npm packages, audio reader or separate model. It opens a fresh headless Firefox profile, uses WebDriver BiDi to type the sentence and clicks the PDF’s button. Node checks the form’s sample count and fingerprint, decodes its PCM and adds a 44-byte WAV header. It calls the built-in viewer’s `saveDocument()` method to serialize the filled form, bypassing the OS save dialog. The temporary profile is removed on exit. Each run creates a new folder under `build/`.
+
+| File | What to check |
+| --- | --- |
+| `Receipt.png` | The Firefox form shows 47,616 samples and `#52bac824` on the tested M5. |
+| `Listen.wav` | Play 1.984 seconds of speech at 24 kHz. WAV SHA-256 on this machine was `978ce61fd7d24a6981f2c8be4f3134b5a9c66985c5b86d9626c054e2adc2cbcb`. |
+| `Filled.pdf` | Choose **Open saved PDF** in the [audio reader](https://infinityscroll.github.io/caramel-cast/voice.html). The status says **Saved audio restored**. Play the original samples without a second synthesis. |
+
+Firefox 160.0.1 on macOS produced the example above. The screen shows 68 ms inside the button, excluding browser startup, PDF loading, file output and playback. Timings vary. Viewer changes can also affect the automation. To compare against the standalone engine, run `node engine/speak.cjs reference.wav "What does a piece of paper sound like?"` in this lab folder. Its WAV matched byte for byte here.
+
+The filled form stores the sample field. The [playable PDF](https://infinityscroll.github.io/caramel-cast/paper.pdf) comes from reopening that form in the audio reader and choosing **Save → My PDF**. The reader attached the same recording for Firefox’s media player. A single click on that saved page played the full 1.984 seconds in our test.
+
 ## Which viewer?
 
 | Open | New text | Sound |
